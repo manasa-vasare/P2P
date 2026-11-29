@@ -13,25 +13,37 @@ echo "  P2P Resilient Storage Engine - Linux Build"
 echo "  Repo: $REPO_DIR"
 echo "============================================"
 
-# Install dependencies (only if missing)
-if ! command -v g++ &>/dev/null; then
-    echo "[*] Installing build tools..."
-    sudo apt-get update -qq
-    sudo apt-get install -y build-essential libssl-dev
+# Detect environment: Termux (Android) vs. Standard Linux (Ubuntu/Debian/Kali)
+COMPILER="g++"
+if [ -n "$TERMUX_VERSION" ] || [ -d "/data/data/com.termux" ] || command -v pkg &>/dev/null; then
+    echo "[*] Detected Android / Termux environment."
+    if ! command -v clang++ &>/dev/null; then
+        echo "[*] Installing clang and openssl via pkg..."
+        pkg update -y
+        pkg install -y clang openssl
+    fi
+    COMPILER="clang++"
 else
-    # Ensure libssl-dev is present
-    if ! dpkg -s libssl-dev &>/dev/null 2>&1; then
-        echo "[*] Installing libssl-dev..."
+    # Install dependencies on standard Linux (only if missing)
+    if ! command -v g++ &>/dev/null; then
+        echo "[*] Installing build tools..."
         sudo apt-get update -qq
-        sudo apt-get install -y libssl-dev
+        sudo apt-get install -y build-essential libssl-dev
+    else
+        # Ensure libssl-dev is present
+        if ! dpkg -s libssl-dev &>/dev/null 2>&1; then
+            echo "[*] Installing libssl-dev..."
+            sudo apt-get update -qq
+            sudo apt-get install -y libssl-dev
+        fi
     fi
 fi
 
-echo "[*] Building p2p_node..."
+echo "[*] Building p2p_node with $COMPILER..."
 
 mkdir -p bin
 
-g++ -std=c++17 -O2 -I. \
+$COMPILER -std=c++17 -O2 -I. \
     engine/coding/gf256.cpp \
     engine/coding/reed_solomon.cpp \
     engine/coding/adaptive_chunker.cpp \
