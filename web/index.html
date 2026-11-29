@@ -995,11 +995,14 @@
                 <p style="font-weight: 600; color: var(--text-main); margin-bottom: 22px; font-size: 14px;" id="overrideModalQuestion">
                     Do you want to OVERWRITE the existing file with this new version?
                 </p>
-                <div style="display: flex; justify-content: flex-end; gap: 12px;">
-                    <button class="btn btn-ghost" onclick="resolveOverrideModal(false)" style="padding: 8px 20px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer;">
+                <div style="display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;">
+                    <button class="btn btn-ghost" onclick="resolveOverrideModal('cancel')" style="padding: 8px 18px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer;">
                         Cancel
                     </button>
-                    <button class="btn btn-primary" onclick="resolveOverrideModal(true)" style="padding: 8px 24px; background: #f59e0b; border: 1px solid #d97706; color: #111; font-weight: bold; border-radius: 6px; cursor: pointer;">
+                    <button class="btn btn-primary" id="btnKeepBoth" onclick="resolveOverrideModal('keep_both')" style="padding: 8px 18px; background: #3b82f6; border: 1px solid #2563eb; color: #fff; font-weight: 600; border-radius: 6px; cursor: pointer;">
+                        Keep Both (Auto-Rename)
+                    </button>
+                    <button class="btn btn-primary" onclick="resolveOverrideModal('overwrite')" style="padding: 8px 20px; background: #f59e0b; border: 1px solid #d97706; color: #111; font-weight: bold; border-radius: 6px; cursor: pointer;">
                         Overwrite File
                     </button>
                 </div>
@@ -1723,11 +1726,15 @@
 
         let overrideResolver = null;
 
-        function showOverrideModal(title, description, detailsHtml, question) {
+        function showOverrideModal(title, description, detailsHtml, question, allowKeepBoth = true) {
             document.getElementById("overrideModalTitle").innerText = title;
             document.getElementById("overrideModalDescription").innerHTML = description;
             document.getElementById("overrideModalDetails").innerHTML = detailsHtml;
             document.getElementById("overrideModalQuestion").innerText = question;
+            const keepBothBtn = document.getElementById("btnKeepBoth");
+            if (keepBothBtn) {
+                keepBothBtn.style.display = allowKeepBoth ? "inline-block" : "none";
+            }
             document.getElementById("overrideModal").style.display = "flex";
 
             return new Promise((resolve) => {
@@ -1757,6 +1764,8 @@
             const file = (e.target && e.target.files) ? e.target.files[0] : null;
             if (!file) return;
 
+            let targetUploadName = file.name;
+
             // --- DUPLICATION CHECK & CUSTOM MODAL CONFIRMATION ---
             let existingByName = files.find(f => f.name.toLowerCase() === file.name.toLowerCase());
             let fileHash = await computeFileSHA256(file);
@@ -1766,7 +1775,8 @@
                 let modalTitle = "File Collision Detected";
                 let modalDesc = "";
                 let modalDetails = "";
-                let modalQuestion = "Do you want to OVERWRITE the existing file with this new version?";
+                let modalQuestion = "Do you want to OVERWRITE the existing file or KEEP BOTH?";
+                let allowKeepBoth = true;
 
                 if (existingByName && existingByHash && existingByName.hash.toLowerCase() === fileHash.toLowerCase()) {
                     modalTitle = "Duplicate File Detected";
@@ -1774,7 +1784,8 @@
                     modalDetails = `<div>• Size: <strong>${(file.size / 1024).toFixed(1)} KB</strong></div>` +
                                    `<div>• Root SHA-256: <code>${fileHash.substring(0, 32)}...</code></div>` +
                                    `<div>• Status: Active across ${existingByName.shards ? existingByName.shards.length : 'all'} shards</div>`;
-                    modalQuestion = `Do you want to OVERRIDE and re-disperse this file across the peer cluster?`;
+                    modalQuestion = `Do you want to re-disperse this file or keep both under an auto-renamed version?`;
+                    allowKeepBoth = true;
                 } else if (existingByName) {
                     modalTitle = "File Name Collision Detected";
                     modalDesc = `A file named <strong>"${file.name}"</strong> already exists in the swarm with a different version or hash.`;
@@ -1782,33 +1793,49 @@
                                    `<div>• New Upload Size: <strong>${(file.size / 1024).toFixed(1)} KB</strong></div>` +
                                    `<div>• Existing Hash: <code>${existingByName.hash.substring(0, 24)}...</code></div>` +
                                    `<div>• New Hash: <code>${fileHash ? fileHash.substring(0, 24) + '...' : 'calculating...'}</code></div>`;
-                    modalQuestion = `Do you want to OVERWRITE the existing file with this new version?`;
+                    modalQuestion = `Choose an action: Overwrite the existing file, or Keep Both by auto-renaming.`;
+                    allowKeepBoth = true;
                 } else if (existingByHash) {
                     modalTitle = "Identical Content (CAS Deduplication)";
                     modalDesc = `A file with identical cryptographic content already exists as <strong>"${existingByHash.name}"</strong>.`;
                     modalDetails = `<div>• Content SHA-256: <code>${fileHash.substring(0, 32)}...</code></div>` +
                                    `<div>• Existing Name: <strong>${existingByHash.name}</strong> (${existingByHash.size})</div>`;
-                    modalQuestion = `Do you want to proceed and OVERRIDE / PUBLISH under the name "${file.name}"?`;
+                    modalQuestion = `Do you want to proceed and publish under the name "${file.name}"?`;
+                    allowKeepBoth = false;
                 }
 
-                const userConfirmed = await showOverrideModal(modalTitle, modalDesc, modalDetails, modalQuestion);
-                if (!userConfirmed) {
-                    logEvent("storage.abort", `Upload of '${file.name}' cancelled: duplicate override declined by user.`, "alert");
+                const userChoice = await showOverrideModal(modalTitle, modalDesc, modalDetails, modalQuestion, allowKeepBoth);
+                if (!userChoice || userChoice === 'cancel' || userChoice === false) {
+                    logEvent("storage.abort", `Upload of '${file.name}' cancelled by user.`, "alert");
                     if (e.target && e.target.value !== undefined) e.target.value = "";
                     return;
                 }
-                logEvent("storage.override", `User confirmed override for '${file.name}'. Ingesting and re-dispersing across P2P swarm...`, "recovery");
+
+                if (userChoice === 'keep_both') {
+                    const lastDot = file.name.lastIndexOf('.');
+                    const base = lastDot !== -1 ? file.name.substring(0, lastDot) : file.name;
+                    const ext = lastDot !== -1 ? file.name.substring(lastDot) : '';
+                    let counter = 1;
+                    targetUploadName = `${base} (${counter})${ext}`;
+                    while (files.some(f => f.name.toLowerCase() === targetUploadName.toLowerCase())) {
+                        counter++;
+                        targetUploadName = `${base} (${counter})${ext}`;
+                    }
+                    logEvent("storage.rename", `Conflict resolved (Keep Both): Auto-renaming to '${targetUploadName}'.`, "recovery");
+                } else {
+                    logEvent("storage.override", `User confirmed override for '${file.name}'. Ingesting and re-dispersing across P2P swarm...`, "recovery");
+                }
             }
 
-            logEvent("storage.ingest", `Ingesting '${file.name}' (${(file.size / 1024).toFixed(1)} KB)... DACA adaptive chunking active.`, "recovery");
+            logEvent("storage.ingest", `Ingesting '${targetUploadName}' (${(file.size / 1024).toFixed(1)} KB)... DACA adaptive chunking active.`, "recovery");
 
             if (isLiveBackend) {
                 try {
                     const formData = new FormData();
-                    formData.append("file", file, file.name);
+                    formData.append("file", file, targetUploadName);
 
                     logEvent("storage.disperse", `Encoding with Cauchy Reed-Solomon RS(2,1) and dispersing shards across DHT peers...`, "");
-                    const data = await uploadFileWithProgress(file, formData);
+                    const data = await uploadFileWithProgress(file, formData, targetUploadName);
                     
                     // Detailed log breakdown of chunking & reconstruction
                     if (data.manifest) {
@@ -1870,12 +1897,13 @@
         }
 
         // --- REAL-TIME UPLOAD PROGRESS MODAL HELPERS ---
-        function uploadFileWithProgress(file, formData) {
+        function uploadFileWithProgress(file, formData, displayName = "") {
             return new Promise((resolve, reject) => {
                 const xhr = new XMLHttpRequest();
                 
                 const modal = document.getElementById("uploadProgressModal");
                 const fileNameEl = document.getElementById("uploadModalFileName");
+                if (fileNameEl) fileNameEl.innerText = displayName || file.name;
                 const percentEl = document.getElementById("uploadModalPercent");
                 const barEl = document.getElementById("uploadModalProgressBar");
                 const transferredEl = document.getElementById("uploadModalTransferred");
