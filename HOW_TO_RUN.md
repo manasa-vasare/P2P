@@ -1,256 +1,283 @@
-# 🚀 Comprehensive Execution Guide: Pure P2P Resilient File Storage Engine
-**Decentralized C++17 Distributed Storage Swarm with Cauchy Reed-Solomon RS(3,2) Erasure Coding & Kademlia DHT**
+# 📖 Complete Foolproof Guide: How to Run the P2P Resilient Storage Engine
+**Pure Peer-to-Peer Distributed Storage Swarm (C++17) with Cauchy Reed-Solomon RS(3,2) & Kademlia DHT**
+
+---
+
+## ⚡ 30-Second Quick-Start Cheat Sheet
+
+| Machine | Method 1: 1-Click GUI (Easiest) | Method 2: Command-Line (Terminal) | Dashboard URL |
+| :--- | :--- | :--- | :--- |
+| **Node 1 (Windows Host)** | Double-click `START_WINDOWS_NODE.bat` | `.\bin\p2p_node.exe --daemon --port 7001 --bind 0.0.0.0 --announce-ip 192.168.80.1 --web-port 8081` | `http://localhost:8081` |
+| **Node 2 (Ubuntu VM)** | Run: `bash START_LINUX_NODE.sh` | `./bin/p2p_node --daemon --port 7002 --bind 0.0.0.0 --announce-ip 192.168.80.133 --bootstrap 192.168.80.1:7001 --web-port 8082` | `http://localhost:8082` |
+| **Node 3 (Kali VM)** | Run: `bash START_LINUX_NODE.sh 192.168.80.1 7001 7003 8083` | `./bin/p2p_node --daemon --port 7003 --bind 0.0.0.0 --announce-ip 192.168.80.134 --bootstrap 192.168.80.1:7001 --web-port 8083` | `http://localhost:8083` |
+| **Node 4 (Late 4th VM)** | Run: `bash START_LINUX_NODE.sh 192.168.80.1 7001 7004 8084` | `./bin/p2p_node --daemon --port 7004 --bind 0.0.0.0 --announce-ip 192.168.80.135 --bootstrap 192.168.80.1:7001 --web-port 8084` | `http://localhost:8084` |
 
 ---
 
 ## 📌 Table of Contents
-1. [Architecture & System Overview](#1-architecture--system-overview)
-2. [Prerequisites & Environment Setup](#2-prerequisites--environment-setup)
-3. [Scenario A: 1 Windows Host + 3 Linux VMs + 4th VM Requesting File (Recommended Demo)](#3-scenario-a-1-windows-host--3-linux-vms--4th-vm-requesting-file)
-4. [Scenario B: 4 Physical Laptops on Same Wi-Fi / Hotspot](#4-scenario-b-4-physical-laptops-on-same-wi-fi--hotspot)
-5. [Scenario C: Single-Machine Localhost Simulation (Automated Test)](#5-scenario-c-single-machine-localhost-simulation)
-6. [Interactive Web Dashboard Guide](#6-interactive-web-dashboard-guide)
-7. [CLI Command Reference](#7-cli-command-reference)
-8. [Troubleshooting & FAQ](#8-troubleshooting--faq)
+1. [Pre-Flight Checklist (Do this 2 minutes before running)](#1-pre-flight-checklist)
+2. [Method 1: 1-Click Launchers (Zero Typing Needed)](#2-method-1-1-click-launchers-recommended-for-ease)
+3. [Method 2: Command-Line Control (PowerShell & Linux Terminal)](#3-method-2-command-line-control-exact-terminal-commands)
+4. [Step-by-Step Live Demo (Upload, Inspect Shards & The "Kill Test")](#4-step-by-step-live-demo-walkthrough)
+5. [The 4th VM Workflow: Requesting Files on a Late-Joining Node](#5-the-4th-vm-workflow-late-joining-node-requests-file)
+6. [How to Find Your IP Address (If your IPs are different)](#6-how-to-find-your-ip-address)
+7. [Running with 4 Physical Laptops on Wi-Fi](#7-running-with-4-physical-laptops-on-wi-fi)
+8. [Single-Machine Simulation (1 Laptop, No VMs)](#8-single-machine-simulation-1-laptop-no-vms)
+9. [Troubleshooting Guide (What if something goes wrong?)](#9-troubleshooting-guide)
 
 ---
 
-## 1. Architecture & System Overview
+## 1. Pre-Flight Checklist
 
-Unlike traditional centralized client-server storage (like Google Drive, S3, or HDFS NameNodes), this system is a **pure peer-to-peer storage engine**:
-* **No Central Master:** Every node runs the exact same C++17 binary (`p2p_node`).
-* **Content-Addressed Storage (CAS):** Files are cryptographically addressed by OpenSSL SHA-256 root hashes.
-* **Smart-DACA Chunking:** Files are dynamically sliced into optimal chunk sizes based on file size and Shannon entropy.
-* **Cauchy Reed-Solomon RS(3,2) Coding:** Each data stripe is split into $K=2$ Data Shards (`D0`, `D1`) and $M=1$ Cauchy Parity Shard (`P0`). Any 2 out of the 3 shards mathematically reconstruct the full file.
-* **Kademlia DHT Routing:** Shard locations and manifests are tracked using a 256-bit XOR metric routing table with gossip healing.
-* **Zero-Config Web UI:** Every node runs an embedded HTTP server rendering a dark glassmorphic dashboard with live peer cards, real-time shard matrix, and file transfers.
+Before launching nodes for a presentation or evaluation, do these **two quick steps on Windows**:
 
----
+### Step A: Allow Windows Firewall (Run Once)
+Windows Firewall might block incoming connections from Linux VMs.
+* Right-click `ALLOW_FIREWALL.bat` and select **"Run as Administrator"**.
+* *(Or open PowerShell as Admin and run: `New-NetFirewallRule -DisplayName "P2P" -LocalPort 7001-7005,8081-8085 -Protocol TCP -Action Allow`)*
 
-## 2. Prerequisites & Environment Setup
-
-### A. Windows 11 Host
-* **Pre-compiled Binary:** `bin\p2p_node.exe` is already compiled.
-* **Dependencies:** `libcrypto-3-x64.dll` must be in `bin/` (the launch scripts copy this automatically).
-* **Firewall Permission (Run Once):**
-  Open PowerShell as Administrator and run:
-  ```powershell
-  cd C:\Users\manas\Downloads\P2P-Resilient-File-Storage-Engine
-  .\ALLOW_FIREWALL.bat
-  ```
-  *(Or execute: `New-NetFirewallRule -DisplayName "P2P Storage" -LocalPort 7001-7005,8081-8085 -Protocol TCP -Action Allow`)*
-
-### B. Linux VMs (Ubuntu / Kali / Debian)
-* **Packages Required:**
-  ```bash
-  sudo apt-get update && sudo apt-get install -y build-essential cmake libssl-dev xdg-utils
-  ```
-* **Network Mode in VMware:**
-  Ensure VMs are set to **NAT** (`VMnet8` default subnet: `192.168.80.0/24`) or **Bridged** so they can ping the Windows host.
+### Step B: Reset to Clean State
+To ensure your demo starts fresh with **0 files** and no old test caches:
+* Double-click `PREPARE_DEMO.bat`.
+* This safely clears old test chunks and leaves you with a brand new cluster.
 
 ---
 
-## 3. Scenario A: 1 Windows Host + 3 Linux VMs + 4th VM Requesting File
+## 2. Method 1: 1-Click Launchers (Recommended for Ease)
 
-This is the ultimate live presentation scenario demonstrating **multi-node dispersal**, **late-joining node discovery**, and **fault-tolerant bit-perfect reconstruction**.
+You do not need to memorize terminal commands or IP flags. We have provided automated launchers.
 
-### Cluster Topology (VMware NAT Example)
-| Node | Machine / OS | P2P Port | Web Port | IP Address | Role |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Node 1** | Windows 11 Host | `7001` | `8081` | `192.168.80.1` | Initial Bootstrap & Uploader |
-| **Node 2** | Ubuntu Linux VM | `7002` | `8082` | `192.168.80.133` | Storage Peer (Holds Shard D1) |
-| **Node 3** | Kali Linux VM | `7003` | `8083` | `192.168.80.134` | Storage Peer (Holds Parity P0) |
-| **Node 4** | 4th Linux VM / Late Peer | `7004` | `8084` | `192.168.80.135` | **Late-joining Requester (0 bytes)** |
+### On Node 1 (Windows 11 Host):
+1. Open the project folder:
+   `C:\Users\manas\Downloads\P2P-Resilient-File-Storage-Engine`
+2. **Double-click:** `START_WINDOWS_NODE.bat`
+3. **What happens automatically:**
+   * Detects the host IP address (`192.168.80.1`).
+   * Starts the P2P engine on port `7001`.
+   * Opens your browser automatically to **`http://localhost:8081`**.
+   * Leave this black console window open!
 
 ---
 
-### Step 1: Clean Previous State (On Windows Host)
-In the project directory, run:
+### On Node 2 (Ubuntu Linux VM):
+1. Open the Terminal in Ubuntu (`Ctrl + Alt + T`).
+2. Go to the project directory:
+   ```bash
+   cd ~/Desktop/P2P-Resilient-File-Storage-Engine
+   ```
+3. Run the automated script:
+   ```bash
+   bash START_LINUX_NODE.sh
+   ```
+4. **What happens automatically:**
+   * Checks if the C++ binary is compiled (compiles automatically if missing).
+   * Connects to Windows Node 1 at `192.168.80.1:7001`.
+   * Opens the Ubuntu browser at **`http://localhost:8082`**.
+   * Both Windows and Ubuntu dashboards now show **`2 / 2 Nodes Online`**!
+
+---
+
+### On Node 3 (Kali Linux VM):
+1. Open Terminal in Kali.
+2. Go to the project directory:
+   ```bash
+   cd ~/Desktop/P2P-Resilient-File-Storage-Engine
+   ```
+3. Run with port arguments:
+   ```bash
+   bash START_LINUX_NODE.sh 192.168.80.1 7001 7003 8083
+   ```
+4. **What happens automatically:**
+   * Starts on port `7003` with web dashboard on `8083`.
+   * Connects to Windows Node 1.
+   * All three dashboards now show **`3 / 3 Nodes Online`**!
+
+---
+
+## 3. Method 2: Command-Line Control (Exact Terminal Commands)
+
+If you prefer copying and pasting exact commands into terminals, use these:
+
+### Node 1 — Windows Host
+Open **PowerShell**:
 ```powershell
-.\PREPARE_DEMO.bat
-```
-*This clears previous test caches and temp shards so your cluster starts with a clean 0-file slate.*
-
----
-
-### Step 2: Start Node 1 (Windows Host - Bootstrap)
-Open PowerShell or double-click `START_WINDOWS_NODE.bat`:
-```powershell
+cd C:\Users\manas\Downloads\P2P-Resilient-File-Storage-Engine
 .\bin\p2p_node.exe --daemon --port 7001 --bind 0.0.0.0 --announce-ip 192.168.80.1 --web-port 8081
 ```
-* The browser automatically opens to `http://localhost:8081`.
-* It is listening for incoming peers on port `7001`.
+*Open `http://localhost:8081` in your browser.*
 
 ---
 
-### Step 3: Start Node 2 (Ubuntu Linux VM)
-In the Ubuntu terminal:
+### Node 2 — Ubuntu Linux VM
+Open **Ubuntu Terminal**:
 ```bash
 cd ~/Desktop/P2P-Resilient-File-Storage-Engine
 ./bin/p2p_node --daemon --port 7002 --bind 0.0.0.0 --announce-ip 192.168.80.133 --bootstrap 192.168.80.1:7001 --web-port 8082
 ```
-* Ubuntu connects to Node 1, exchanges routing tables, and starts its dashboard at `http://localhost:8082`.
-* Both Windows and Ubuntu dashboards now show **`2 / 2 Nodes Online`**.
+*Open `http://localhost:8082` in Ubuntu browser.*
 
 ---
 
-### Step 4: Start Node 3 (Kali Linux VM)
-In the Kali terminal:
+### Node 3 — Kali Linux VM
+Open **Kali Terminal**:
 ```bash
 cd ~/Desktop/P2P-Resilient-File-Storage-Engine
 ./bin/p2p_node --daemon --port 7003 --bind 0.0.0.0 --announce-ip 192.168.80.134 --bootstrap 192.168.80.1:7001 --web-port 8083
 ```
-* Kali connects to Node 1, discovers Node 2 through gossip, and opens its dashboard at `http://localhost:8083`.
-* All dashboards now show **`3 / 3 Nodes Online`** with green status indicators.
+*Open `http://localhost:8083` in Kali browser.*
 
 ---
 
-### Step 5: Distribute File Across the Cluster (From Windows)
-1. Open the Windows dashboard at **`http://localhost:8081`**.
-2. Drag and drop any file (e.g. `test_sample.txt` or a PDF) into the **Upload Zone**.
-3. Watch the live terminal & dashboard events:
-   * **SHA-256 Hashing:** Root CID calculated.
-   * **Cauchy RS Encoding:** Data sliced into $K=2$ data shards (`D0`, `D1`) and $M=1$ Cauchy parity shard (`P0`).
+## 4. Step-by-Step Live Demo Walkthrough
+
+Once your 3 nodes are running, follow this sequence to show the core features:
+
+```
+[Windows Host: Node 1] ───(TCP)─── [Ubuntu VM: Node 2]
+         │                                │
+       (TCP)                            (TCP)
+         │                                │
+         └────────── [Kali VM: Node 3] ───┘
+```
+
+### Action 1: Verify the Swarm is Connected
+Look at the top of the Web Dashboard on Windows (`http://localhost:8081`):
+* The peer counter should read: **`3 / 3 Nodes Online`**.
+* The peer cards below show the other machines with green **ONLINE** status dots.
+
+### Action 2: Ingest & Disperse a File (Upload)
+1. In the Windows Dashboard, find the **Upload Zone** (dashed box).
+2. Drag and drop any file (e.g. `test_sample.txt`, an image, or a PDF).
+3. The upload completes in milliseconds!
+4. **What just happened under the hood:**
+   * **SHA-256 Hashing:** Generates the unique Content Identifier (CID).
+   * **Smart-DACA Chunking:** Determines optimal shard size.
+   * **Cauchy Reed-Solomon RS(3,2):** Generates $K=2$ Data Shards (`D0`, `D1`) and $M=1$ Cauchy Parity Shard (`P0`).
    * **Dispersal:** 
-     - Shard `D0` stays on Windows (Node 1).
-     - Shard `D1` is transmitted over TCP to Ubuntu (Node 2).
-     - Shard `P0` is transmitted over TCP to Kali (Node 3).
-4. Click **Inspect** on the Windows dashboard:
-   You will see the **Shard Matrix** showing each shard mapped to its respective remote IP.
-5. In Ubuntu and Kali terminals, verify the physical storage:
-   ```bash
-   # On Ubuntu:
-   ls -la data/node_7002/shards/
-   # On Kali:
-   ls -la data/node_7003/shards/
-   ```
+     * `Shard D0` is stored locally on Windows.
+     * `Shard D1` is sent over TCP to Ubuntu VM.
+     * `Shard P0` is sent over TCP to Kali VM.
+5. Click **Inspect** next to the file:
+   * View the **Shard Matrix** showing the physical IP address where each shard is stored!
 
 ---
 
-### Step 6: 4th VM Comes in Late and Requests the File!
-Now, boot up **VM 4** (which has never seen the file and holds 0 shards).
+## 5. The 4th VM Workflow: Late-Joining Node Requests File
 
-1. In VM 4 terminal, launch the node pointing to any existing active peer:
-   ```bash
-   ./bin/p2p_node --daemon --port 7004 --bind 0.0.0.0 --announce-ip 192.168.80.135 --bootstrap 192.168.80.1:7001 --web-port 8084
-   ```
-2. Open VM 4's web dashboard at **`http://localhost:8084`**:
-   * It immediately syncs the cluster topology: **`4 / 4 Nodes Online`**.
-   * In the **Distributed Content Drive** table, the file uploaded in Step 5 appears automatically via DHT metadata gossip!
-3. **Download on VM 4:**
-   * Click **Download** on VM 4's dashboard (or run the CLI command):
-     ```bash
-     ./bin/p2p_node download <ROOT_SHA256_HASH> downloaded_file.txt --bootstrap 192.168.80.1:7001
-     ```
-   * VM 4 queries DHT, contacts Node 1, Node 2, and Node 3 over TCP, pulls the shards, reassembles the file, verifies the SHA-256 checksum, and saves the identical file!
+This answers: *"Can a 4th node that wasn't there during upload come in and download the file?"*
+
+**Yes!** Here is how to show it:
+
+### 1. Start VM 4 (Late Peer)
+Open terminal in the 4th VM:
+```bash
+cd ~/Desktop/P2P-Resilient-File-Storage-Engine
+./bin/p2p_node --daemon --port 7004 --bind 0.0.0.0 --announce-ip 192.168.80.135 --bootstrap 192.168.80.1:7001 --web-port 8084
+```
+
+### 2. What Happens Automatically
+* VM 4 connects to the cluster and learns about all nodes &rarr; status updates to **`4 / 4 Nodes Online`**.
+* Open **`http://localhost:8084`** on VM 4.
+* In the **Distributed Content Drive** table, the uploaded file **is already visible** via DHT metadata sync!
+
+### 3. Request & Download the File on VM 4
+* **Via Web:** Click the **Download** button next to the file.
+* **Via Terminal CLI:**
+  ```bash
+  ./bin/p2p_node download <ROOT_SHA256_HASH> downloaded_file.txt --bootstrap 192.168.80.1:7001
+  ```
+* **Result:** VM 4 contacts Windows (`D0`), Ubuntu (`D1`), and Kali (`P0`), downloads the pieces, verifies SHA-256 integrity, and saves the complete, identical file!
 
 ---
 
-### Step 7: The "Kill Test" (Simulating Node Crash During 4th VM Download)
-To prove resilience to evaluators:
-1. **Kill Node 2 (Ubuntu):** Press `Ctrl + C` in Ubuntu's terminal.
-2. Dashboards update to show degraded redundancy (**`3 / 4 Nodes Online`**).
+### 💥 The "Kill Test" (Live Fault-Tolerance Demo)
+To prove resilience to your professor:
+1. Walk over to **Ubuntu (Node 2)** and press **`Ctrl + C`** in the terminal to kill it.
+2. Dashboards will update to show Ubuntu is **OFFLINE** and redundancy is degraded.
 3. On **VM 4**, click **Download** again:
-   * VM 4 attempts to fetch Shard `D1` from Ubuntu &rarr; reports `UNAVAILABLE (Peer Offline)`.
-   * VM 4 fetches surviving Shard `D0` from Windows and Parity Shard `P0` from Kali.
-   * **Cauchy Reed-Solomon In-Memory Decoder** triggers in RAM:
+   * VM 4 detects Ubuntu is DEAD and Shard `D1` cannot be reached.
+   * VM 4 grabs surviving `D0` from Windows and `P0` from Kali.
+   * The in-memory **Cauchy Reed-Solomon Decoder** solves Galois Field linear equations in RAM:
      $$D_1 = c_1^{-1} \cdot (P_0 \oplus c_0 \cdot D_0) \pmod{GF(2^8)}$$
-   * **Result:** **`[100% BIT-PERFECT MATCH CONFIRMED]`**! The file downloads completely intact despite the dead storage node!
+   * **Outcome:** **`[100% BIT-PERFECT MATCH CONFIRMED]`**! The file downloads completely intact with **zero loss** despite a dead node!
 
 ---
 
-## 4. Scenario B: 4 Physical Laptops on Same Wi-Fi / Hotspot
+## 6. How to Find Your IP Address
 
-If presenting with 4 physical laptops connected to a common Wi-Fi router or phone hotspot:
+If your VMware network uses different IPs than `192.168.80.x`:
 
-1. **Connect all 4 laptops to the same Wi-Fi network.**
-2. **Laptop 1 (First Node):**
-   * Double-click `START_NODE.bat`.
-   * It detects its Wi-Fi IP (e.g. `192.168.1.101`) and broadcasts UDP discovery beacons on port `7099`.
-3. **Laptop 2, 3, and 4:**
-   * Double-click `START_NODE.bat` on each laptop.
-   * Built-in zero-config discovery finds Laptop 1 automatically without typing any IP address.
-4. Open `http://localhost:8081` on each laptop to view the cluster.
+### On Windows:
+1. Open PowerShell and run:
+   ```powershell
+   ipconfig
+   ```
+2. Look for **`Ethernet adapter VMware Network Adapter VMnet8`**:
+   * The **IPv4 Address** (e.g. `192.168.80.1`) is your Windows Host IP.
+
+### On Linux (Ubuntu / Kali):
+1. Open Terminal and run:
+   ```bash
+   hostname -I
+   ```
+2. The first IP printed (e.g. `192.168.80.133`) is that VM's IP address.
 
 ---
 
-## 5. Scenario C: Single-Machine Localhost Simulation
+## 7. Running with 4 Physical Laptops on Wi-Fi
 
-If you want to run a complete automated test on a single Windows laptop without running VMs:
+If you are using 4 separate laptops connected to the same Wi-Fi router or phone hotspot:
+
+1. **Connect all 4 laptops to the same Wi-Fi / Hotspot.**
+2. **Laptop 1:** Double-click `START_NODE.bat`.  
+   *(It automatically detects your Wi-Fi IP and broadcasts discovery beacons).*
+3. **Laptop 2, 3, and 4:** Double-click `START_NODE.bat` on each laptop.
+4. **Zero-Config Result:** Within 2 seconds, all laptops discover each other via UDP beacons on port `7099`—no one has to type any IP address!
+5. Open `http://localhost:8081` on each laptop.
+
+---
+
+## 8. Single-Machine Simulation (1 Laptop, No VMs)
+
+If you don't have VMs open and want to run an automated simulation on your Windows laptop:
 
 1. Open PowerShell in the project directory:
    ```powershell
    .\test_pure_p2p.ps1
    ```
 2. **What this automated script executes:**
-   * Spawns Node 1 on `127.0.0.1:7001`.
-   * Spawns Node 2 on `127.0.0.1:7002` (bootstrapped to 7001).
-   * Spawns Node 3 on `127.0.0.1:7003` (bootstrapped to 7001).
-   * Publishes a 150 KB test payload via Node 1 with Cauchy RS(3,2).
-   * **Kills Node 2 process** to simulate sudden node failure.
+   * Starts Node 1 (`:7001`), Node 2 (`:7002`), and Node 3 (`:7003`) on `127.0.0.1`.
+   * Ingests a 150 KB test payload via Node 1 with Cauchy RS(3,2).
+   * **Kills Node 2** process (simulates peer failure).
    * Downloads and reconstructs the file on Node 3.
-   * Performs byte-by-byte SHA-256 verification and prints **`ALL TESTS PASSED`**.
+   * Compares SHA-256 hashes byte-for-byte and prints **`ALL TESTS PASSED`**.
 
 ---
 
-## 6. Interactive Web Dashboard Guide
+## 9. Troubleshooting Guide
 
-Every node hosts its own dashboard on its designated web port (`8081`, `8082`, etc.):
+#### Problem 1: "Bootstrap peer unreachable" warning in terminal
+* **What it means:** The node couldn't reach the bootstrap IP/port at that exact moment.
+* **Solution:** Don't panic! The node automatically re-pings the bootstrap node every **3 seconds** in the background. As soon as you start Node 1, it will connect automatically without needing a restart.
+* Also check Windows Firewall: run `ALLOW_FIREWALL.bat` as Administrator.
 
-| Section | Description |
-| :--- | :--- |
-| **Topbar Status** | Shows active node ID, IP, port, online node count (`4 / 4 Online`), and Light/Dark theme toggle. |
-| **Upload Zone** | Drag-and-drop file ingestion area with progress bar and real-time entropy profiling. |
-| **Distributed Content Drive** | Live table of all published files across the cluster with file size, CID, and 1-click Download button. |
-| **Shard Matrix & Recovery Lab** | Visual grid showing exact shard breakdown (`D0`, `D1`, `P0`) and which physical node holds each shard. |
-| **Swarm Peers Grid** | Dynamic cards showing all connected peers with heartbeat indicators, IPs, and port numbers. |
-| **Live Event Log** | Real-time console streaming chunking, Galois Field encoding, and network TCP dispatch events. |
-
----
-
-## 7. CLI Command Reference
-
-You can also control the nodes directly from any command prompt:
-
-### Start a Daemon Node:
-```bash
-./bin/p2p_node --daemon --port <P2P_PORT> --bind 0.0.0.0 --announce-ip <LOCAL_IP> [--bootstrap <BOOTSTRAP_IP:PORT>] --web-port <WEB_PORT>
-```
-
-### Publish a File via CLI:
-```bash
-./bin/p2p_node publish <FILE_PATH> [--bootstrap <IP:PORT>]
-```
-
-### Download a File via CLI:
-```bash
-./bin/p2p_node download <ROOT_SHA256_HASH> <OUTPUT_PATH> [--bootstrap <IP:PORT>]
-```
-
-### Inspect Connected Peers:
-```bash
-./bin/p2p_node peers
-```
-
----
-
-## 8. Troubleshooting & FAQ
-
-#### Q: "Bootstrap peer unreachable" warning on startup?
-* **Cause:** The bootstrap node hasn't been started yet, or Windows Firewall is blocking the port.
-* **Fix:** Make sure Node 1 is started first, or run `ALLOW_FIREWALL.bat` on the host. The node will automatically retry every 3 seconds in the background.
-
-#### Q: `libcrypto-3-x64.dll` missing error on Windows?
-* **Fix:** Copy `third_party\openssl\bin\libcrypto-3-x64.dll` into the `bin\` folder. (Handled automatically by `START_WINDOWS_NODE.bat`).
-
-#### Q: VMs cannot reach the Windows Host IP (`192.168.80.1`)?
-* **Fix:** In VMware Workstation, go to **Edit &rarr; Virtual Network Editor**, select `VMnet8 (NAT)`, and verify the subnet IP is `192.168.80.0`. Test connectivity from Linux terminal with:
+#### Problem 2: Linux terminal says `./bin/p2p_node: No such file or directory`
+* **Solution:** The C++ binary hasn't been compiled on that Linux VM yet. Run:
   ```bash
-  ping 192.168.80.1
+  bash deploy_linux/build.sh
   ```
+  This installs build tools if missing and builds `bin/p2p_node` in ~5 seconds.
 
-#### Q: How to restart everything with a clean slate?
-* **Fix:** Run `PREPARE_DEMO.bat` on Windows. In Linux VMs, remove the data folder:
-  ```bash
-  rm -rf data/node_*
-  ```
+#### Problem 3: Linux VM cannot ping Windows Host (`192.168.80.1`)
+* **Solution:** In VMware Workstation:
+  * Select your VM &rarr; **Settings** &rarr; **Network Adapter**.
+  * Ensure it is set to **NAT** (not Host-Only).
+  * Go to VMware menu: **Edit** &rarr; **Virtual Network Editor** &rarr; verify `VMnet8 (NAT)` is enabled.
+
+#### Problem 4: `libcrypto-3-x64.dll` missing error on Windows
+* **Solution:** Double-click `START_WINDOWS_NODE.bat` or `START_NODE.bat`—both scripts automatically copy the required OpenSSL DLL into `bin/` if it is missing.
+
+#### Problem 5: How to reset everything to clean state
+* **Solution:** 
+  * On Windows: Run `PREPARE_DEMO.bat`.
+  * On Linux: Run `rm -rf data/node_*`.
