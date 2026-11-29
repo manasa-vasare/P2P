@@ -873,22 +873,8 @@ std::string P2PNode::publish_file(const std::string& filepath) {
             size_t target_idx = (stripe_idx * (config_.rs_k + config_.rs_m) + global_idx) % storage_pool.size();
             const auto& target_node = storage_pool[target_idx];
 
-            // E1 Content-Addressed Storage (CAS) Deduplication check
-            std::vector<NodeContact> existing_providers;
-            for (const auto& peer : all_remote) {
-                if (rpc_get_providers(peer, shard_id, existing_providers) && !existing_providers.empty()) {
-                    break;
-                }
-            }
-
             std::string stored_peer_str = "";
-            if (!existing_providers.empty()) {
-                std::cout << "    -> [E1 CAS DEDUP HIT] Shard " << shard_id << " already exists on network! (0 bytes re-uploaded)\n";
-                stored_peer_str = existing_providers[0].ip + ":" + std::to_string(existing_providers[0].port);
-                for (const auto& peer : all_remote) {
-                    rpc_announce_shard(peer, shard_id, existing_providers[0]);
-                }
-            } else if (target_node.id == self_id_) {
+            if (target_node.id == self_id_) {
                 // Store on Local Node (Self)
                 save_chunk_to_disk(shard_id, data_buffers[k]);
                 stored_peer_str = my_ip + ":" + std::to_string(config_.port);
@@ -897,8 +883,23 @@ std::string P2PNode::publish_file(const std::string& filepath) {
                     rpc_announce_shard(peer, shard_id, self_contact);
                 }
             } else {
-                // Store on Remote Peer
-                if (rpc_store_chunk(target_node, shard_id, data_buffers[k])) {
+                // Store on Remote Target Peer
+                bool already_on_target = false;
+                std::vector<NodeContact> existing_providers;
+                if (rpc_get_providers(target_node, shard_id, existing_providers) && !existing_providers.empty()) {
+                    for (const auto& ep : existing_providers) {
+                        if (ep.ip == target_node.ip && ep.port == target_node.port) {
+                            already_on_target = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (already_on_target) {
+                    std::cout << "    -> [E1 CAS DEDUP HIT] Shard " << shard_id << " already on Target Peer " 
+                              << target_node.ip << ":" << target_node.port << "!\n";
+                    stored_peer_str = target_node.ip + ":" + std::to_string(target_node.port);
+                } else if (rpc_store_chunk(target_node, shard_id, data_buffers[k])) {
                     stored_peer_str = target_node.ip + ":" + std::to_string(target_node.port);
                     std::cout << "    -> Shard " << shard_id << " dispersed to Peer " 
                               << target_node.ip << ":" << target_node.port << " [STORE_CHUNK OK]\n";
@@ -943,22 +944,8 @@ std::string P2PNode::publish_file(const std::string& filepath) {
             size_t target_idx = (stripe_idx * (config_.rs_k + config_.rs_m) + global_idx) % storage_pool.size();
             const auto& target_node = storage_pool[target_idx];
 
-            // E1 Content-Addressed Storage (CAS) Deduplication check
-            std::vector<NodeContact> existing_providers;
-            for (const auto& peer : all_remote) {
-                if (rpc_get_providers(peer, shard_id, existing_providers) && !existing_providers.empty()) {
-                    break;
-                }
-            }
-
             std::string stored_peer_str = "";
-            if (!existing_providers.empty()) {
-                std::cout << "    -> [E1 CAS DEDUP HIT] Parity Shard " << shard_id << " already exists on network! (0 bytes re-uploaded)\n";
-                stored_peer_str = existing_providers[0].ip + ":" + std::to_string(existing_providers[0].port);
-                for (const auto& peer : all_remote) {
-                    rpc_announce_shard(peer, shard_id, existing_providers[0]);
-                }
-            } else if (target_node.id == self_id_) {
+            if (target_node.id == self_id_) {
                 // Store on Local Node (Self)
                 save_chunk_to_disk(shard_id, parity_buffers[m]);
                 stored_peer_str = my_ip + ":" + std::to_string(config_.port);
@@ -967,8 +954,23 @@ std::string P2PNode::publish_file(const std::string& filepath) {
                     rpc_announce_shard(peer, shard_id, self_contact);
                 }
             } else {
-                // Store on Remote Peer
-                if (rpc_store_chunk(target_node, shard_id, parity_buffers[m])) {
+                // Store on Remote Target Peer
+                bool already_on_target = false;
+                std::vector<NodeContact> existing_providers;
+                if (rpc_get_providers(target_node, shard_id, existing_providers) && !existing_providers.empty()) {
+                    for (const auto& ep : existing_providers) {
+                        if (ep.ip == target_node.ip && ep.port == target_node.port) {
+                            already_on_target = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (already_on_target) {
+                    std::cout << "    -> [E1 CAS DEDUP HIT] Parity Shard " << shard_id << " already on Target Peer " 
+                              << target_node.ip << ":" << target_node.port << "!\n";
+                    stored_peer_str = target_node.ip + ":" + std::to_string(target_node.port);
+                } else if (rpc_store_chunk(target_node, shard_id, parity_buffers[m])) {
                     stored_peer_str = target_node.ip + ":" + std::to_string(target_node.port);
                     std::cout << "    -> Parity Shard " << shard_id << " dispersed to Peer " 
                               << target_node.ip << ":" << target_node.port << " [STORE_CHUNK OK]\n";
