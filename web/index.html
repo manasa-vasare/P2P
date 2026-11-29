@@ -1061,6 +1061,53 @@
         </div>
     </div>
 
+    <!-- Real-time Upload Progress Modal (Glass Popup) -->
+    <div class="modal-overlay" id="uploadProgressModal" style="display: none;">
+        <div class="modal-card" style="width: 500px; border-color: rgba(99, 102, 241, 0.4); box-shadow: 0 20px 40px rgba(0,0,0,0.7), 0 0 25px rgba(99, 102, 241, 0.2);">
+            <div class="modal-header" style="border-bottom: 1px solid var(--border); padding-bottom: 14px;">
+                <div class="modal-title" style="display: flex; align-items: center; gap: 10px; color: var(--primary); font-size: 16px; font-weight: 700;">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <span>Uploading & Dispersing to Swarm</span>
+                </div>
+            </div>
+            <div style="margin-top: 18px;">
+                <!-- File name & percentage row -->
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <div style="font-weight: 600; font-size: 15px; color: var(--text-main); max-width: 330px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" id="uploadModalFileName">
+                        filename.ext
+                    </div>
+                    <div style="font-weight: 800; font-size: 20px; color: var(--primary); font-family: monospace;" id="uploadModalPercent">
+                        0%
+                    </div>
+                </div>
+                
+                <!-- High-contrast Animated Progress Bar -->
+                <div style="width: 100%; height: 12px; background: rgba(255, 255, 255, 0.08); border-radius: 999px; overflow: hidden; position: relative; margin-bottom: 14px; border: 1px solid var(--border); box-shadow: inset 0 1px 3px rgba(0,0,0,0.4);">
+                    <div id="uploadModalProgressBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #6366f1, #a855f7, #3b82f6); border-radius: 999px; transition: width 0.15s ease; box-shadow: 0 0 12px rgba(99, 102, 241, 0.6);"></div>
+                </div>
+
+                <!-- Stats: Transferred size & status -->
+                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--text-dim); font-family: monospace;">
+                    <span id="uploadModalTransferred">0.0 KB / 0.0 KB</span>
+                    <span id="uploadModalStage" style="color: var(--primary); font-weight: 600;">Streaming to node...</span>
+                </div>
+
+                <!-- Cauchy RS Dispersal Notice -->
+                <div id="uploadModalDispersalNotice" style="margin-top: 16px; padding: 12px 14px; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.3); border-radius: 8px; font-size: 12px; color: var(--text-main); display: none; align-items: center; gap: 10px;">
+                    <div class="status-dot dot-recovery" style="width: 10px; height: 10px; animation: pulse 1s infinite;"></div>
+                    <div style="line-height: 1.4;">
+                        <strong>Upload 100% Received!</strong><br>
+                        Cauchy Reed-Solomon RS(3,2) Galois Field encoding & DHT shard dispersal active...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         // Theme Management (Light / Dark Mode)
         function toggleTheme() {
@@ -1780,10 +1827,7 @@
                     formData.append("file", file, file.name);
 
                     logEvent("storage.disperse", `Encoding with Cauchy Reed-Solomon RS(2,1) and dispersing shards across DHT peers...`, "");
-                    const res = await fetch("/api/publish", { method: "POST", body: formData });
-                    if (!res.ok) throw new Error("Publish failed: " + res.statusText);
-
-                    const data = await res.json();
+                    const data = await uploadFileWithProgress(file, formData);
                     
                     // Detailed log breakdown of chunking & reconstruction
                     if (data.manifest) {
@@ -1813,7 +1857,9 @@
                 }
             }
 
-            // Fallback simulation
+            // Fallback simulation with interactive progress modal
+            await simulateUploadWithProgress(file);
+
             const reader = new FileReader();
             reader.onload = async function(evt) {
                 const content = evt.target.result;
@@ -1840,6 +1886,127 @@
                 renderFiles();
             };
             reader.readAsText(file);
+        }
+
+        // --- REAL-TIME UPLOAD PROGRESS MODAL HELPERS ---
+        function uploadFileWithProgress(file, formData) {
+            return new Promise((resolve, reject) => {
+                const xhr = new XMLHttpRequest();
+                
+                const modal = document.getElementById("uploadProgressModal");
+                const fileNameEl = document.getElementById("uploadModalFileName");
+                const percentEl = document.getElementById("uploadModalPercent");
+                const barEl = document.getElementById("uploadModalProgressBar");
+                const transferredEl = document.getElementById("uploadModalTransferred");
+                const stageEl = document.getElementById("uploadModalStage");
+                const noticeEl = document.getElementById("uploadModalDispersalNotice");
+
+                fileNameEl.innerText = file.name;
+                percentEl.innerText = "0%";
+                barEl.style.width = "0%";
+                transferredEl.innerText = `0.0 KB / ${(file.size / 1024).toFixed(1)} KB`;
+                stageEl.innerText = "Connecting to swarm...";
+                noticeEl.style.display = "none";
+                modal.style.display = "flex";
+
+                xhr.upload.onprogress = function(event) {
+                    if (event.lengthComputable) {
+                        const percent = Math.min(100, Math.round((event.loaded / event.total) * 100));
+                        percentEl.innerText = `${percent}%`;
+                        barEl.style.width = `${percent}%`;
+                        
+                        const loadedStr = event.loaded >= 1024 * 1024 
+                            ? (event.loaded / (1024 * 1024)).toFixed(2) + " MB" 
+                            : (event.loaded / 1024).toFixed(1) + " KB";
+                        const totalStr = event.total >= 1024 * 1024 
+                            ? (event.total / (1024 * 1024)).toFixed(2) + " MB" 
+                            : (event.total / 1024).toFixed(1) + " KB";
+                        transferredEl.innerText = `${loadedStr} / ${totalStr}`;
+                        
+                        if (percent < 100) {
+                            stageEl.innerText = `Uploading: ${percent}%`;
+                        } else {
+                            stageEl.innerText = "Upload 100% Received!";
+                            noticeEl.style.display = "flex";
+                        }
+                    }
+                };
+
+                xhr.onload = function() {
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                        try {
+                            const data = JSON.parse(xhr.responseText);
+                            percentEl.innerText = "100%";
+                            barEl.style.width = "100%";
+                            stageEl.innerText = "Dispersal Complete!";
+                            setTimeout(() => {
+                                modal.style.display = "none";
+                                resolve(data);
+                            }, 500);
+                        } catch (err) {
+                            modal.style.display = "none";
+                            reject(new Error("Invalid response format from server"));
+                        }
+                    } else {
+                        modal.style.display = "none";
+                        reject(new Error(`Server error (${xhr.status}): ${xhr.statusText || xhr.responseText}`));
+                    }
+                };
+
+                xhr.onerror = function() {
+                    modal.style.display = "none";
+                    reject(new Error("Network connection dropped or server unreachable"));
+                };
+
+                xhr.onabort = function() {
+                    modal.style.display = "none";
+                    reject(new Error("Upload cancelled"));
+                };
+
+                xhr.open("POST", "/api/publish");
+                xhr.send(formData);
+            });
+        }
+
+        function simulateUploadWithProgress(file) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById("uploadProgressModal");
+                const fileNameEl = document.getElementById("uploadModalFileName");
+                const percentEl = document.getElementById("uploadModalPercent");
+                const barEl = document.getElementById("uploadModalProgressBar");
+                const transferredEl = document.getElementById("uploadModalTransferred");
+                const stageEl = document.getElementById("uploadModalStage");
+                const noticeEl = document.getElementById("uploadModalDispersalNotice");
+
+                fileNameEl.innerText = file.name;
+                percentEl.innerText = "0%";
+                barEl.style.width = "0%";
+                transferredEl.innerText = `0.0 KB / ${(file.size / 1024).toFixed(1)} KB`;
+                stageEl.innerText = "Streaming to local node...";
+                noticeEl.style.display = "none";
+                modal.style.display = "flex";
+
+                let current = 0;
+                const totalBytes = file.size;
+                const step = Math.max(2, Math.floor(100 / 12));
+                const interval = setInterval(() => {
+                    current = Math.min(100, current + step);
+                    percentEl.innerText = `${current}%`;
+                    barEl.style.width = `${current}%`;
+                    const loadedBytes = Math.round((current / 100) * totalBytes);
+                    transferredEl.innerText = `${(loadedBytes / 1024).toFixed(1)} KB / ${(totalBytes / 1024).toFixed(1)} KB`;
+
+                    if (current >= 100) {
+                        clearInterval(interval);
+                        stageEl.innerText = "Dispersal Complete!";
+                        noticeEl.style.display = "flex";
+                        setTimeout(() => {
+                            modal.style.display = "none";
+                            resolve();
+                        }, 500);
+                    }
+                }, 35);
+            });
         }
 
         async function downloadFile(idx) {
