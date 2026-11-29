@@ -1043,6 +1043,12 @@
                 liveStatus.peers.forEach((p, idx) => {
                     const pKey = `${p.ip}:${p.port}`;
                     if (seenEndpoints.has(pKey)) return;
+
+                    // Filter out this laptop's own loopback or secondary adapters (e.g. VMware)
+                    let isLocalHost = (p.ip === liveStatus.announce_ip || p.ip === "127.0.0.1" || p.ip === "localhost" ||
+                                      ((p.ip === "192.168.80.1" || p.ip === "192.168.110.1") && p.port === liveStatus.port));
+                    if (isLocalHost) return;
+
                     seenEndpoints.add(pKey);
 
                     let isAlive = (p.online !== undefined) ? p.online : true;
