@@ -1044,11 +1044,12 @@
                     const pKey = `${p.ip}:${p.port}`;
                     if (seenEndpoints.has(pKey)) return;
 
-                    // Filter out self
-                    let isSelf = (p.ip === liveStatus.announce_ip && p.port === liveStatus.port) ||
-                                 (p.ip === "127.0.0.1" && p.port === liveStatus.port) ||
-                                 (p.ip === "localhost" && p.port === liveStatus.port);
-                    if (isSelf) return;
+                    // Filter out self and any local loopback addresses (127.0.0.1 is this machine itself)
+                    let isSelfOrLoopback = (p.ip === liveStatus.announce_ip && p.port === liveStatus.port) ||
+                                           (p.ip === "127.0.0.1") ||
+                                           (p.ip === "localhost") ||
+                                           (p.ip === "0.0.0.0");
+                    if (isSelfOrLoopback) return;
 
                     // Filter out host-only VM adapters (VMware/VirtualBox) if running on real LAN
                     let isVmSubnet = (p.ip.startsWith("192.168.80.") || p.ip.startsWith("192.168.110.") || p.ip.startsWith("192.168.56."));

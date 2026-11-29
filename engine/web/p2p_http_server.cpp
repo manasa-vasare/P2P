@@ -379,8 +379,8 @@ void P2PHttpServer::handle_client(socket_t client_fd) {
         uint16_t self_port = node_.port();
 
         for (const auto& p : peers) {
-            // Skip self
-            if ((p.ip == self_ann_ip || p.ip == "127.0.0.1" || p.ip == "localhost") && p.port == self_port) {
+            // Skip self and any loopback/local addresses
+            if (p.ip == "127.0.0.1" || p.ip == "localhost" || p.ip == "0.0.0.0" || (p.ip == self_ann_ip && p.port == self_port)) {
                 continue;
             }
             // Skip host-only VM adapters (VMware/VirtualBox) if running on physical LAN
