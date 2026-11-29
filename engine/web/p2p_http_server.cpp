@@ -374,7 +374,26 @@ void P2PHttpServer::handle_client(socket_t client_fd) {
         auto peers = node_.get_peers();
         json::Json p_arr = json::Json::array();
         size_t online_peers_count = 0;
+        std::set<std::string> seen_endpoints;
+        std::string self_ann_ip = node_.config().announce_ip;
+        uint16_t self_port = node_.port();
+
         for (const auto& p : peers) {
+            // Skip self
+            if ((p.ip == self_ann_ip || p.ip == "127.0.0.1" || p.ip == "localhost") && p.port == self_port) {
+                continue;
+            }
+            // Skip host-only VM adapters (VMware/VirtualBox) if running on physical LAN
+            bool is_vm = (p.ip.rfind("192.168.80.", 0) == 0 || p.ip.rfind("192.168.110.", 0) == 0 || p.ip.rfind("192.168.56.", 0) == 0);
+            bool self_is_vm = (self_ann_ip.rfind("192.168.80.", 0) == 0 || self_ann_ip.rfind("192.168.110.", 0) == 0);
+            if (is_vm && !self_is_vm) {
+                continue;
+            }
+
+            std::string ep = p.ip + ":" + std::to_string(p.port);
+            if (seen_endpoints.count(ep)) continue;
+            seen_endpoints.insert(ep);
+
             json::Json pj = json::Json::object();
             pj["id"] = p.id.to_hex();
             pj["ip"] = p.ip;
@@ -388,9 +407,9 @@ void P2PHttpServer::handle_client(socket_t client_fd) {
             p_arr.push_back(pj);
         }
         res["peers"] = p_arr;
-        res["peers_count"] = static_cast<long long>(peers.size());
+        res["peers_count"] = static_cast<long long>(p_arr.size());
         res["online_count"] = static_cast<long long>(online_peers_count + 1); // +1 for self
-        res["total_nodes"] = static_cast<long long>(peers.size() + 1);
+        res["total_nodes"] = static_cast<long long>(p_arr.size() + 1);
 
         auto shards = node_.get_local_shards();
         json::Json s_arr = json::Json::array();
