@@ -19,6 +19,7 @@ Every node is a symmetric, autonomous peer acting simultaneously as a **storage 
    - [3.5 Autonomous Decentralized Durability Scrubbing](#35-autonomous-decentralized-durability-scrubbing)
 4. [Live Verification & Automated Test Suite](#live-verification--automated-test-suite)
 5. [Quick Start & Live Cluster Usage](#quick-start--live-cluster-usage)
+6. [Recent QA Hardening & Defect Resolutions](#recent-qa-hardening--defect-resolutions)
 
 ---
 
@@ -611,3 +612,20 @@ See [`GATE2_WINDOWS_DEPLOYMENT.md`](GATE2_WINDOWS_DEPLOYMENT.md) for full multi-
 | `GET /api/events` | Public read | Cluster integrity, placement & recovery audit trail |
 | `POST /api/repair/<id>` | `Authorization: Bearer <tok>` | Synchronous 9-step HRERA recovery trigger |
 | `GET /api/download/<id>` | `Authorization` or `?token=` | Downloads safety copy from Coordinator central staging |
+
+---
+
+## Recent QA Hardening & Defect Resolutions
+
+Following comprehensive manual QA sessions and failure simulation audits (testing multi-process Windows simulations, physical LAN nodes, and Android/tablet peers), the following critical defects and architectural bottlenecks were systematically resolved:
+
+| Defect ID | Severity | Category | Description & Technical Resolution |
+|---|---|---|---|
+| **FIX-01** | **P0** | **Erasure Placement** | **Anti-Affinity Shard Dispersal:** Resolved unsafe shard placement where independent DHT lookups placed multiple shards of the same stripe on a single node (e.g. Node 4 holding both $D_0$ and $D_1$). Implemented cyclic round-robin distribution over $\text{StoragePool} = [\text{Self}, \text{Peer}_1, \dots, \text{Peer}_N]$, strictly enforcing $\le 1$ shard per physical node per stripe when $N \ge 3$, guaranteeing 100% bit-perfect recovery under any single-peer outage. |
+| **FIX-02** | **P0** | **CAS Deduplication** | **Anti-Affinity Precedence over CAS:** Fixed an issue where E1 Content-Addressed Storage deduplication bypassed local storage whenever a remote peer held old duplicate chunks from an earlier test session. Shards designated for `Self` are now guaranteed to be written directly to local storage (`data/node_X/shards/`), preventing uploader starvation (0 local shards). |
+| **FIX-03** | **P0** | **DHT Discovery** | **Accurate Provider Announcements:** Corrected `rpc_announce_shard()` which previously advertised the local uploader node as the holder for shards stored on remote peers. Added an overloaded `rpc_announce_shard(peer, shard_id, provider)` to advertise the true remote storage holder across the mesh. |
+| **FIX-04** | **P1** | **UI / Dashboard** | **Zero-Millisecond State Cache & Flicker Elimination:** Eliminated placeholder DOM lag and flash on browser refresh (`F5`). Removed hardcoded static peer chassis cards (`127.0.0.1:6001..6004`) and mock file templates. Implemented synchronous `localStorage` snapshot caching for instant, zero-flicker UI painting. |
+| **FIX-05** | **P1** | **Networking / API** | **Localhost Multi-Process Loopback Filter:** Fixed C++ `/api/status` and dashboard JavaScript which previously filtered out all loopback IPs (`127.0.0.1`). Updated logic to match `(ip == self_ip && port == self_port)`, enabling local 4-node multi-process clusters (`7001`, `7002`, `7003`, `7004`) to discover and display one another seamlessly. |
+| **FIX-06** | **P1** | **Metadata Engine** | **Stripe Count Consistency:** Resolved a schema mismatch where the web dashboard queried `manifest.stripe_count` while the C++ engine emitted `manifest.total_stripes`, preventing multi-stripe files from being misreported as single-stripe in telemetry. |
+| **FIX-07** | **P2** | **Collision UX** | **"Keep Both" Auto-Renaming on Collision:** Upgraded the file collision modal from a binary Overwrite/Cancel prompt to include a "Keep Both" resolution. Auto-calculates numeric suffixes (`file (1).ext`) and creates independent SHA-256 content-addressed DHT manifests. |
+
