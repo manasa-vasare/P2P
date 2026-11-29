@@ -733,12 +733,12 @@
             <div class="stat-grid">
                 <div class="stat-card">
                     <div class="stat-label">Total Files Distributed</div>
-                    <div class="stat-value" id="statFilesCount">0 Files</div>
+                    <div class="stat-value" id="statFilesCount">-</div>
                     <div class="stat-sub"><span class="status-dot healthy"></span> Content-Addressed (SHA-256)</div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-label">Active Storage Peers</div>
-                    <div class="stat-value" id="statPeerCount">1 / 1 Online</div>
+                    <div class="stat-value" id="statPeerCount">-</div>
                     <div class="stat-sub"><span class="status-dot healthy"></span> Decentralized Mesh</div>
                 </div>
                 <div class="stat-card">
@@ -809,61 +809,7 @@
                 </div>
 
                 <div class="peer-rack">
-                    <!-- Peer 0 -->
-                    <div class="peer-card" id="peerCard-0">
-                        <div class="peer-header">
-                            <span class="peer-title">Peer A <span class="peer-indicator" id="pDot-0"></span></span>
-                            <span class="badge" style="font-size: 11px;">127.0.0.1:6001</span>
-                        </div>
-                        <div class="peer-info">
-                            <span>Node ID: <code>a94fe281...</code></span>
-                            <span>Heartbeat: <span style="color: var(--success);">0.2s ago</span></span>
-                        </div>
-                        <div class="peer-shards" id="pShards-0"></div>
-                        <button class="btn btn-danger" style="width: 100%;" onclick="togglePeer(0)" id="pBtn-0">Simulate Failure</button>
-                    </div>
-
-                    <!-- Peer 1 -->
-                    <div class="peer-card" id="peerCard-1">
-                        <div class="peer-header">
-                            <span class="peer-title">Peer B <span class="peer-indicator" id="pDot-1"></span></span>
-                            <span class="badge" style="font-size: 11px;">127.0.0.1:6002</span>
-                        </div>
-                        <div class="peer-info">
-                            <span>Node ID: <code>b83cd914...</code></span>
-                            <span>Heartbeat: <span style="color: var(--success);">0.3s ago</span></span>
-                        </div>
-                        <div class="peer-shards" id="pShards-1"></div>
-                        <button class="btn btn-danger" style="width: 100%;" onclick="togglePeer(1)" id="pBtn-1">Simulate Failure</button>
-                    </div>
-
-                    <!-- Peer 2 -->
-                    <div class="peer-card" id="peerCard-2">
-                        <div class="peer-header">
-                            <span class="peer-title">Peer C <span class="peer-indicator" id="pDot-2"></span></span>
-                            <span class="badge" style="font-size: 11px;">127.0.0.1:6003</span>
-                        </div>
-                        <div class="peer-info">
-                            <span>Node ID: <code>c72e0a4f...</code></span>
-                            <span>Heartbeat: <span style="color: var(--success);">0.4s ago</span></span>
-                        </div>
-                        <div class="peer-shards" id="pShards-2"></div>
-                        <button class="btn btn-danger" style="width: 100%;" onclick="togglePeer(2)" id="pBtn-2">Simulate Failure</button>
-                    </div>
-
-                    <!-- Peer 3 -->
-                    <div class="peer-card" id="peerCard-3">
-                        <div class="peer-header">
-                            <span class="peer-title">Peer D (Spare) <span class="peer-indicator" id="pDot-3"></span></span>
-                            <span class="badge" style="font-size: 11px;">127.0.0.1:6004</span>
-                        </div>
-                        <div class="peer-info">
-                            <span>Node ID: <code>d61ae8b2...</code></span>
-                            <span>Heartbeat: <span style="color: var(--success);">0.2s ago</span></span>
-                        </div>
-                        <div class="peer-shards" id="pShards-3"></div>
-                        <button class="btn btn-danger" style="width: 100%;" onclick="togglePeer(3)" id="pBtn-3">Simulate Failure</button>
-                    </div>
+                    <!-- Populated dynamically via live P2P topology -->
                 </div>
             </div>
 
@@ -1155,28 +1101,40 @@
         const simulatedOfflinePeers = new Set();
         let lastKnownPeerState = {};
 
-        let peers = [
-            { id: 0, name: "Peer A", port: 7001, ip: "192.168.44.133", online: true, shards: ["D0"] },
-            { id: 1, name: "Peer B", port: 7001, ip: "192.168.44.129", online: true, shards: ["D1"] },
-            { id: 2, name: "Peer C", port: 7001, ip: "192.168.44.131", online: true, shards: ["P0"] },
-            { id: 3, name: "Peer D", port: 7001, ip: "192.168.44.132", online: true, shards: [] }
-        ];
+        let peers = [];
+        let files = [];
 
-        // Files in Distributed Drive
-        let files = [
-            {
-                name: "Project_Presentation_Sprint1.pdf",
-                size: "184.2 KB",
-                hash: "7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069",
-                codec: "rs",
-                shards: [
-                    { id: "S0000-D0", type: "Data Shard #0", peerId: 0, hash: "9a2f1...84c" },
-                    { id: "S0000-D1", type: "Data Shard #1", peerId: 1, hash: "3e4b7...12d" },
-                    { id: "S0000-P0", type: "Parity Shard #0 (RS Cauchy)", peerId: 2, hash: "7c1d4...90e" }
-                ],
-                content: "Sprint 1 Multi-Peer Resilient Distributed Storage System Payload Content."
-            }
-        ];
+        if (isLiveBackend) {
+            try {
+                const cp = localStorage.getItem("orbit_p2p_peers");
+                if (cp) peers = JSON.parse(cp);
+                const cf = localStorage.getItem("orbit_p2p_files");
+                if (cf) files = JSON.parse(cf);
+            } catch (e) {}
+        } else {
+            peers = [
+                { id: 0, name: "Peer A", port: 7001, ip: "192.168.44.133", online: true, shards: ["D0"] },
+                { id: 1, name: "Peer B", port: 7001, ip: "192.168.44.129", online: true, shards: ["D1"] },
+                { id: 2, name: "Peer C", port: 7001, ip: "192.168.44.131", online: true, shards: ["P0"] },
+                { id: 3, name: "Peer D", port: 7001, ip: "192.168.44.132", online: true, shards: [] }
+            ];
+
+            // Files in Distributed Drive
+            files = [
+                {
+                    name: "Project_Presentation_Sprint1.pdf",
+                    size: "184.2 KB",
+                    hash: "7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069",
+                    codec: "rs",
+                    shards: [
+                        { id: "S0000-D0", type: "Data Shard #0", peerId: 0, hash: "9a2f1...84c" },
+                        { id: "S0000-D1", type: "Data Shard #1", peerId: 1, hash: "3e4b7...12d" },
+                        { id: "S0000-P0", type: "Parity Shard #0 (RS Cauchy)", peerId: 2, hash: "7c1d4...90e" }
+                    ],
+                    content: "Sprint 1 Multi-Peer Resilient Distributed Storage System Payload Content."
+                }
+            ];
+        }
 
         let activeCodec = "rs";
 
@@ -1236,12 +1194,10 @@
                     const pKey = `${p.ip}:${p.port}`;
                     if (seenEndpoints.has(pKey)) return;
 
-                    // Filter out self and any local loopback addresses (127.0.0.1 is this machine itself)
-                    let isSelfOrLoopback = (p.ip === liveStatus.announce_ip && p.port === liveStatus.port) ||
-                                           (p.ip === "127.0.0.1") ||
-                                           (p.ip === "localhost") ||
-                                           (p.ip === "0.0.0.0");
-                    if (isSelfOrLoopback) return;
+                    // Filter out self only: match both IP and port
+                    let isSelf = (p.ip === liveStatus.announce_ip && p.port === liveStatus.port) ||
+                                 (liveStatus.announce_ip === "127.0.0.1" && p.ip === "127.0.0.1" && p.port === liveStatus.port);
+                    if (isSelf) return;
 
                     // Filter out host-only VM adapters (VMware/VirtualBox) if running on real LAN
                     let isVmSubnet = (p.ip.startsWith("192.168.80.") || p.ip.startsWith("192.168.110.") || p.ip.startsWith("192.168.56."));
@@ -1279,6 +1235,7 @@
                 });
             }
 
+            try { localStorage.setItem("orbit_p2p_peers", JSON.stringify(peers)); } catch (e) {}
             renderPeers();
             renderFiles();
             const matrixView = document.getElementById("viewMatrixLab");
@@ -1345,6 +1302,7 @@
                 };
             });
 
+            try { localStorage.setItem("orbit_p2p_files", JSON.stringify(files)); } catch (e) {}
             renderFiles();
         }
 
@@ -1450,6 +1408,16 @@
             if (!rack) return;
 
             rack.innerHTML = "";
+
+            if (!peers || peers.length === 0) {
+                rack.innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 28px 20px; color: var(--text-dim); background: var(--bg-card); border: 1px dashed var(--border); border-radius: 12px; font-size: 13px;">
+                        <span class="status-dot healthy" style="margin-right: 8px;"></span> Contacting P2P mesh and discovering active storage peers...
+                    </div>
+                `;
+                document.getElementById("statPeerCount").innerText = "-";
+                return;
+            }
             peers.forEach((p, idx) => {
                 let card = document.createElement("div");
                 card.className = "peer-card" + (!p.online ? " offline" : "");
@@ -1698,6 +1666,7 @@
                 logEvent("chaos.failure", `${p.name} (${p.ip}:${p.port}) marked OFFLINE!`, "alert");
                 logEvent("telemetry.alert", `Durability alert: Node ${p.ip} offline. Redundancy degraded to 66%.`, "alert");
             }
+            try { localStorage.setItem("orbit_p2p_peers", JSON.stringify(peers)); } catch (e) {}
             renderPeers();
             renderFiles();
             const matrixView = document.getElementById("viewMatrixLab");
@@ -1735,6 +1704,7 @@
                 }
             });
 
+            try { localStorage.setItem("orbit_p2p_peers", JSON.stringify(peers)); } catch (e) {}
             renderPeers();
             renderFiles();
             const matrixView = document.getElementById("viewMatrixLab");
@@ -1844,7 +1814,7 @@
                     if (data.manifest) {
                         const m = data.manifest;
                         const shardsCount = (m.shards || []).length;
-                        const stripesCount = m.stripe_count || 1;
+                        const stripesCount = m.total_stripes || m.stripe_count || 1;
                         const shardSize = m.shard_size ? (m.shard_size / 1024).toFixed(0) + " KB" : "64 KB";
                         
                         logEvent("daca.chunking", `[E1 Smart-DACA] Sliced '${file.name}' into ${shardsCount} total shards across ${stripesCount} stripe(s) (Shard Size: ${shardSize}).`, "recovery");
@@ -2127,7 +2097,7 @@
                 logEvent("download.client", `[E5 Download Recovery] Requesting '${f.name}' (${f.size}) from P2P cluster. Locating providers on DHT...`, "");
                 if (f.rawManifest && f.rawManifest.shards) {
                     const sc = f.rawManifest.shards.length;
-                    const st = f.rawManifest.stripe_count || 1;
+                    const st = f.rawManifest.total_stripes || f.rawManifest.stripe_count || 1;
                     logEvent("rs.decode", `[Cauchy RS(2,1) In-Memory Solver] Assembling ${st} stripe(s) from surviving shards...`, "recovery");
                     logEvent("rs.reconstruct", `[Galois Field Decode] Linear solver evaluated matrix dot-product: 100% bit-perfect reconstruction!`, "recovery");
                 }
