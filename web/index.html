@@ -1096,12 +1096,23 @@
                     <span id="uploadModalStage" style="color: var(--primary); font-weight: 600;">Streaming to node...</span>
                 </div>
 
-                <!-- Cauchy RS Dispersal Notice -->
-                <div id="uploadModalDispersalNotice" style="margin-top: 16px; padding: 12px 14px; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.3); border-radius: 8px; font-size: 12px; color: var(--text-main); display: none; align-items: center; gap: 10px;">
-                    <div class="status-dot dot-recovery" style="width: 10px; height: 10px; animation: pulse 1s infinite;"></div>
-                    <div style="line-height: 1.4;">
-                        <strong>Upload 100% Received!</strong><br>
-                        Cauchy Reed-Solomon RS(3,2) Galois Field encoding & DHT shard dispersal active...
+                <!-- Step-by-Step Distributed Pipeline Visualizer -->
+                <div style="margin-top: 14px; padding: 12px 14px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; gap: 8px;" id="uploadPipelineSteps">
+                    <div style="display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-main);" id="stepIngest">
+                        <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 6px var(--primary);" id="dotIngest"></span>
+                        <span id="textIngest">1. Streaming payload to local P2P daemon</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-dim);" id="stepRS">
+                        <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--border);" id="dotRS"></span>
+                        <span id="textRS">2. Cauchy Reed-Solomon RS(3,2) Galois Field encoding</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-dim);" id="stepDisperse">
+                        <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--border);" id="dotDisperse"></span>
+                        <span id="textDisperse">3. Dispersing shards across swarm peers via TCP</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-dim);" id="stepDHT">
+                        <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--border);" id="dotDHT"></span>
+                        <span id="textDHT">4. Announcing root CID on Kademlia DHT</span>
                     </div>
                 </div>
             </div>
@@ -1899,21 +1910,59 @@
                 const barEl = document.getElementById("uploadModalProgressBar");
                 const transferredEl = document.getElementById("uploadModalTransferred");
                 const stageEl = document.getElementById("uploadModalStage");
-                const noticeEl = document.getElementById("uploadModalDispersalNotice");
+
+                const dotIngest = document.getElementById("dotIngest");
+                const dotRS = document.getElementById("dotRS");
+                const dotDisperse = document.getElementById("dotDisperse");
+                const dotDHT = document.getElementById("dotDHT");
+
+                const stepIngest = document.getElementById("stepIngest");
+                const stepRS = document.getElementById("stepRS");
+                const stepDisperse = document.getElementById("stepDisperse");
+                const stepDHT = document.getElementById("stepDHT");
+
+                function setStep(step) {
+                    const activeColor = "var(--primary)";
+                    const successColor = "var(--success)";
+                    const dimColor = "var(--border)";
+
+                    if (dotIngest) dotIngest.style.background = step > 1 ? successColor : activeColor;
+                    if (dotRS) dotRS.style.background = step > 2 ? successColor : (step === 2 ? activeColor : dimColor);
+                    if (dotDisperse) dotDisperse.style.background = step > 3 ? successColor : (step === 3 ? activeColor : dimColor);
+                    if (dotDHT) dotDHT.style.background = step >= 4 ? (step === 5 ? successColor : activeColor) : dimColor;
+
+                    if (stepIngest) stepIngest.style.color = "var(--text-main)";
+                    if (stepRS) stepRS.style.color = step >= 2 ? "var(--text-main)" : "var(--text-dim)";
+                    if (stepDisperse) stepDisperse.style.color = step >= 3 ? "var(--text-main)" : "var(--text-dim)";
+                    if (stepDHT) stepDHT.style.color = step >= 4 ? "var(--text-main)" : "var(--text-dim)";
+                }
 
                 fileNameEl.innerText = file.name;
                 percentEl.innerText = "0%";
                 barEl.style.width = "0%";
                 transferredEl.innerText = `0.0 KB / ${(file.size / 1024).toFixed(1)} KB`;
-                stageEl.innerText = "Connecting to swarm...";
-                noticeEl.style.display = "none";
+                stageEl.innerText = "Streaming payload to daemon...";
+                stageEl.style.color = "var(--primary)";
+                setStep(1);
                 modal.style.display = "flex";
+
+                let currentDisplayPercent = 0;
+                let postUploadInterval = null;
+
+                function updatePercent(target) {
+                    if (target > currentDisplayPercent) {
+                        currentDisplayPercent = target;
+                        percentEl.innerText = `${currentDisplayPercent}%`;
+                        barEl.style.width = `${currentDisplayPercent}%`;
+                    }
+                }
 
                 xhr.upload.onprogress = function(event) {
                     if (event.lengthComputable) {
-                        const percent = Math.min(100, Math.round((event.loaded / event.total) * 100));
-                        percentEl.innerText = `${percent}%`;
-                        barEl.style.width = `${percent}%`;
+                        // Map raw HTTP upload to 0% - 40% of overall distributed pipeline
+                        const rawRatio = event.loaded / event.total;
+                        const uploadPercent = Math.min(40, Math.round(rawRatio * 40));
+                        updatePercent(uploadPercent);
                         
                         const loadedStr = event.loaded >= 1024 * 1024 
                             ? (event.loaded / (1024 * 1024)).toFixed(2) + " MB" 
@@ -1922,27 +1971,49 @@
                             ? (event.total / (1024 * 1024)).toFixed(2) + " MB" 
                             : (event.total / 1024).toFixed(1) + " KB";
                         transferredEl.innerText = `${loadedStr} / ${totalStr}`;
-                        
-                        if (percent < 100) {
-                            stageEl.innerText = `Uploading: ${percent}%`;
-                        } else {
-                            stageEl.innerText = "Upload 100% Received!";
-                            noticeEl.style.display = "flex";
-                        }
+                        stageEl.innerText = `Ingesting: ${uploadPercent}%`;
                     }
                 };
 
+                xhr.upload.onload = function() {
+                    // Uploaded to local daemon! Now daemon computes Cauchy RS & transmits TCP shards to peers
+                    transferredEl.innerText = `${(file.size / 1024).toFixed(1)} KB / ${(file.size / 1024).toFixed(1)} KB (Ingested)`;
+                    
+                    let phase = 45;
+                    updatePercent(phase);
+                    setStep(2);
+                    stageEl.innerText = "Cauchy RS(3,2) Galois Field encoding...";
+
+                    postUploadInterval = setInterval(() => {
+                        if (phase < 95) {
+                            phase += 3;
+                            updatePercent(phase);
+
+                            if (phase >= 65 && phase < 84) {
+                                setStep(3);
+                                stageEl.innerText = "Dispersing shards over TCP to peers...";
+                            } else if (phase >= 84) {
+                                setStep(4);
+                                stageEl.innerText = "Announcing on Kademlia DHT...";
+                            }
+                        }
+                    }, 90);
+                };
+
                 xhr.onload = function() {
+                    if (postUploadInterval) clearInterval(postUploadInterval);
+                    
                     if (xhr.status >= 200 && xhr.status < 300) {
                         try {
                             const data = JSON.parse(xhr.responseText);
-                            percentEl.innerText = "100%";
-                            barEl.style.width = "100%";
-                            stageEl.innerText = "Dispersal Complete!";
+                            updatePercent(100);
+                            setStep(5);
+                            stageEl.innerText = "Dispersal 100% Complete!";
+                            stageEl.style.color = "var(--success)";
                             setTimeout(() => {
                                 modal.style.display = "none";
                                 resolve(data);
-                            }, 500);
+                            }, 700);
                         } catch (err) {
                             modal.style.display = "none";
                             reject(new Error("Invalid response format from server"));
@@ -1954,11 +2025,13 @@
                 };
 
                 xhr.onerror = function() {
+                    if (postUploadInterval) clearInterval(postUploadInterval);
                     modal.style.display = "none";
                     reject(new Error("Network connection dropped or server unreachable"));
                 };
 
                 xhr.onabort = function() {
+                    if (postUploadInterval) clearInterval(postUploadInterval);
                     modal.style.display = "none";
                     reject(new Error("Upload cancelled"));
                 };
@@ -1976,36 +2049,74 @@
                 const barEl = document.getElementById("uploadModalProgressBar");
                 const transferredEl = document.getElementById("uploadModalTransferred");
                 const stageEl = document.getElementById("uploadModalStage");
-                const noticeEl = document.getElementById("uploadModalDispersalNotice");
+
+                const dotIngest = document.getElementById("dotIngest");
+                const dotRS = document.getElementById("dotRS");
+                const dotDisperse = document.getElementById("dotDisperse");
+                const dotDHT = document.getElementById("dotDHT");
+
+                const stepIngest = document.getElementById("stepIngest");
+                const stepRS = document.getElementById("stepRS");
+                const stepDisperse = document.getElementById("stepDisperse");
+                const stepDHT = document.getElementById("stepDHT");
+
+                function setStep(step) {
+                    const activeColor = "var(--primary)";
+                    const successColor = "var(--success)";
+                    const dimColor = "var(--border)";
+
+                    if (dotIngest) dotIngest.style.background = step > 1 ? successColor : activeColor;
+                    if (dotRS) dotRS.style.background = step > 2 ? successColor : (step === 2 ? activeColor : dimColor);
+                    if (dotDisperse) dotDisperse.style.background = step > 3 ? successColor : (step === 3 ? activeColor : dimColor);
+                    if (dotDHT) dotDHT.style.background = step >= 4 ? (step === 5 ? successColor : activeColor) : dimColor;
+
+                    if (stepIngest) stepIngest.style.color = "var(--text-main)";
+                    if (stepRS) stepRS.style.color = step >= 2 ? "var(--text-main)" : "var(--text-dim)";
+                    if (stepDisperse) stepDisperse.style.color = step >= 3 ? "var(--text-main)" : "var(--text-dim)";
+                    if (stepDHT) stepDHT.style.color = step >= 4 ? "var(--text-main)" : "var(--text-dim)";
+                }
 
                 fileNameEl.innerText = file.name;
                 percentEl.innerText = "0%";
                 barEl.style.width = "0%";
                 transferredEl.innerText = `0.0 KB / ${(file.size / 1024).toFixed(1)} KB`;
-                stageEl.innerText = "Streaming to local node...";
-                noticeEl.style.display = "none";
+                stageEl.innerText = "Streaming payload to daemon...";
+                stageEl.style.color = "var(--primary)";
+                setStep(1);
                 modal.style.display = "flex";
 
                 let current = 0;
                 const totalBytes = file.size;
-                const step = Math.max(2, Math.floor(100 / 12));
                 const interval = setInterval(() => {
-                    current = Math.min(100, current + step);
+                    current = Math.min(100, current + 2);
                     percentEl.innerText = `${current}%`;
                     barEl.style.width = `${current}%`;
                     const loadedBytes = Math.round((current / 100) * totalBytes);
                     transferredEl.innerText = `${(loadedBytes / 1024).toFixed(1)} KB / ${(totalBytes / 1024).toFixed(1)} KB`;
 
-                    if (current >= 100) {
+                    if (current < 40) {
+                        setStep(1);
+                        stageEl.innerText = "Streaming payload to local daemon...";
+                    } else if (current < 65) {
+                        setStep(2);
+                        stageEl.innerText = "Cauchy RS(3,2) Galois Field encoding...";
+                    } else if (current < 85) {
+                        setStep(3);
+                        stageEl.innerText = "Dispersing shards over TCP to peers...";
+                    } else if (current < 100) {
+                        setStep(4);
+                        stageEl.innerText = "Announcing on Kademlia DHT...";
+                    } else {
                         clearInterval(interval);
-                        stageEl.innerText = "Dispersal Complete!";
-                        noticeEl.style.display = "flex";
+                        setStep(5);
+                        stageEl.innerText = "Dispersal 100% Complete!";
+                        stageEl.style.color = "var(--success)";
                         setTimeout(() => {
                             modal.style.display = "none";
                             resolve();
-                        }, 500);
+                        }, 600);
                     }
-                }, 35);
+                }, 40);
             });
         }
 
