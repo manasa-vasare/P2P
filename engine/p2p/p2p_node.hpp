@@ -141,6 +141,7 @@ private:
     bool rpc_store_manifest(const NodeContact& peer, const std::string& file_hash, const json::Json& manifest);
     bool rpc_get_manifest(const NodeContact& peer, const std::string& file_hash, json::Json& out_manifest, bool& found);
     bool rpc_announce_shard(const NodeContact& peer, const std::string& shard_id);
+    bool rpc_announce_shard(const NodeContact& peer, const std::string& shard_id, const NodeContact& provider);
     bool rpc_get_providers(const NodeContact& peer, const std::string& shard_id, std::vector<NodeContact>& out_providers);
     bool rpc_store_chunk(const NodeContact& peer, const std::string& shard_id, const std::vector<uint8_t>& data);
     bool rpc_get_chunk(const NodeContact& peer, const std::string& shard_id, std::vector<uint8_t>& out_data);

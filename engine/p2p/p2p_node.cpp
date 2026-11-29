@@ -648,18 +648,24 @@ bool P2PNode::rpc_get_manifest(const NodeContact& peer, const std::string& file_
 }
 
 bool P2PNode::rpc_announce_shard(const NodeContact& peer, const std::string& shard_id) {
+    std::string my_ip = config_.announce_ip.empty() ? "127.0.0.1" : config_.announce_ip;
+    NodeContact self_c(self_id_, my_ip, config_.port);
+    return rpc_announce_shard(peer, shard_id, self_c);
+}
+
+bool P2PNode::rpc_announce_shard(const NodeContact& peer, const std::string& shard_id, const NodeContact& provider) {
     TCPClient client(1500, 2000);
     if (!client.connect_to(peer.ip, peer.port)) return false;
 
     json::Json req = json::Json::object();
     req["type"] = p2p_proto::P2P_ANNOUNCE_SHARD;
     req["sender_id"] = self_id_.to_hex();
-    req["sender_ip"] = config_.announce_ip;
+    req["sender_ip"] = config_.announce_ip.empty() ? "127.0.0.1" : config_.announce_ip;
     req["sender_port"] = static_cast<long long>(config_.port);
     req["shard_id"] = shard_id;
-    req["provider_id"] = self_id_.to_hex();
-    req["provider_ip"] = config_.announce_ip;
-    req["provider_port"] = static_cast<long long>(config_.port);
+    req["provider_id"] = provider.id.to_hex();
+    req["provider_ip"] = provider.ip;
+    req["provider_port"] = static_cast<long long>(provider.port);
 
     json::Json resp;
     std::vector<uint8_t> payload;
@@ -803,7 +809,22 @@ std::string P2PNode::publish_file(const std::string& filepath) {
 
     json::Json shards_meta_arr = json::Json::array();
 
+    // Build swarm storage pool: Local Node (Self) + active remote DHT peers
+    std::string my_ip = config_.announce_ip.empty() ? "127.0.0.1" : config_.announce_ip;
+    NodeContact self_contact(self_id_, my_ip, config_.port);
+
+    std::vector<NodeContact> storage_pool;
+    storage_pool.push_back(self_contact); // Self is always member #0
+
+    auto all_remote = routing_table_.all_contacts();
+    for (const auto& c : all_remote) {
+        if (c.id != self_id_ && !(c.ip == my_ip && c.port == config_.port)) {
+            storage_pool.push_back(c);
+        }
+    }
+
     std::cout << "\n[STEP 4/5] Kademlia DHT Shard Dispersal & Multi-Peer Distribution:\n";
+    std::cout << "  • Swarm Storage Pool: " << storage_pool.size() << " node(s) (including Local Node)\n";
     for (uint32_t stripe_idx = 0; stripe_idx < total_stripes; ++stripe_idx) {
         uint64_t stripe_offset = stripe_idx * stripe_data_capacity;
         std::vector<std::vector<uint8_t>> data_buffers(config_.rs_k, std::vector<uint8_t>(shard_size, 0));
@@ -847,48 +868,56 @@ std::string P2PNode::publish_file(const std::string& filepath) {
             s_item["sha256"] = shard_sha;
             s_item["size"] = static_cast<long long>(shard_size);
 
-            // Distribute shard: find closest nodes in DHT
-            DHTId shard_dht_id = DHTId::from_sha256_hex(shard_sha);
-            auto closest = routing_table_.find_closest_nodes(shard_dht_id, 3);
-            if (closest.size() > 1) {
-                size_t rot = (stripe_idx * (config_.rs_k + config_.rs_m) + k) % closest.size();
-                std::rotate(closest.begin(), closest.begin() + rot, closest.end());
-            }
+            // Fair Anti-Affinity: assign shard across storage pool (Self + Remote Peers)
+            size_t global_idx = k;
+            size_t target_idx = (stripe_idx * (config_.rs_k + config_.rs_m) + global_idx) % storage_pool.size();
+            const auto& target_node = storage_pool[target_idx];
 
-            // E1 Content-Addressed Storage (CAS) Deduplication check:
-            // Check if this exact chunk already exists on any reachable provider
+            // E1 Content-Addressed Storage (CAS) Deduplication check
             std::vector<NodeContact> existing_providers;
-            for (const auto& peer : closest) {
+            for (const auto& peer : all_remote) {
                 if (rpc_get_providers(peer, shard_id, existing_providers) && !existing_providers.empty()) {
                     break;
                 }
             }
 
-            bool stored_remotely = false;
             std::string stored_peer_str = "";
             if (!existing_providers.empty()) {
                 std::cout << "    -> [E1 CAS DEDUP HIT] Shard " << shard_id << " already exists on network! (0 bytes re-uploaded)\n";
-                stored_remotely = true;
                 stored_peer_str = existing_providers[0].ip + ":" + std::to_string(existing_providers[0].port);
-                for (const auto& peer : closest) {
-                    rpc_announce_shard(peer, shard_id);
+                for (const auto& peer : all_remote) {
+                    rpc_announce_shard(peer, shard_id, existing_providers[0]);
+                }
+            } else if (target_node.id == self_id_) {
+                // Store on Local Node (Self)
+                save_chunk_to_disk(shard_id, data_buffers[k]);
+                stored_peer_str = my_ip + ":" + std::to_string(config_.port);
+                std::cout << "    -> Shard " << shard_id << " saved to local storage [LOCAL OK]\n";
+                for (const auto& peer : all_remote) {
+                    rpc_announce_shard(peer, shard_id, self_contact);
                 }
             } else {
-                for (const auto& peer : closest) {
-                    if (rpc_store_chunk(peer, shard_id, data_buffers[k])) {
-                        stored_remotely = true;
-                        stored_peer_str = peer.ip + ":" + std::to_string(peer.port);
-                        rpc_announce_shard(peer, shard_id);
-                        std::cout << "    -> Shard " << shard_id << " dispersed to Peer " 
-                                  << peer.ip << ":" << peer.port << " [STORE_CHUNK OK]\n";
-                        break;
+                // Store on Remote Peer
+                if (rpc_store_chunk(target_node, shard_id, data_buffers[k])) {
+                    stored_peer_str = target_node.ip + ":" + std::to_string(target_node.port);
+                    std::cout << "    -> Shard " << shard_id << " dispersed to Peer " 
+                              << target_node.ip << ":" << target_node.port << " [STORE_CHUNK OK]\n";
+                    {
+                        std::lock_guard<std::mutex> lock(mu_);
+                        shard_providers_[shard_id].push_back(target_node);
+                    }
+                    for (const auto& peer : all_remote) {
+                        rpc_announce_shard(peer, shard_id, target_node);
+                    }
+                } else {
+                    // Fallback to local storage if target peer failed
+                    save_chunk_to_disk(shard_id, data_buffers[k]);
+                    stored_peer_str = my_ip + ":" + std::to_string(config_.port);
+                    std::cout << "    -> Shard " << shard_id << " saved to local storage [LOCAL FALLBACK]\n";
+                    for (const auto& peer : all_remote) {
+                        rpc_announce_shard(peer, shard_id, self_contact);
                     }
                 }
-            }
-            if (!stored_remotely || closest.empty()) {
-                save_chunk_to_disk(shard_id, data_buffers[k]);
-                stored_peer_str = (config_.announce_ip.empty() ? "127.0.0.1" : config_.announce_ip) + ":" + std::to_string(config_.port);
-                std::cout << "    -> Shard " << shard_id << " saved to local storage [LOCAL OK]\n";
             }
             s_item["stored_peer"] = stored_peer_str;
             shards_meta_arr.push_back(s_item);
@@ -909,46 +938,56 @@ std::string P2PNode::publish_file(const std::string& filepath) {
             s_item["sha256"] = shard_sha;
             s_item["size"] = static_cast<long long>(shard_size);
 
-            DHTId shard_dht_id = DHTId::from_sha256_hex(shard_sha);
-            auto closest = routing_table_.find_closest_nodes(shard_dht_id, 3);
-            if (closest.size() > 1) {
-                size_t rot = (stripe_idx * (config_.rs_k + config_.rs_m) + config_.rs_k + m) % closest.size();
-                std::rotate(closest.begin(), closest.begin() + rot, closest.end());
-            }
+            // Fair Anti-Affinity: assign parity shard across storage pool
+            size_t global_idx = config_.rs_k + m;
+            size_t target_idx = (stripe_idx * (config_.rs_k + config_.rs_m) + global_idx) % storage_pool.size();
+            const auto& target_node = storage_pool[target_idx];
 
-            // E1 Content-Addressed Storage (CAS) Deduplication check:
+            // E1 Content-Addressed Storage (CAS) Deduplication check
             std::vector<NodeContact> existing_providers;
-            for (const auto& peer : closest) {
+            for (const auto& peer : all_remote) {
                 if (rpc_get_providers(peer, shard_id, existing_providers) && !existing_providers.empty()) {
                     break;
                 }
             }
 
-            bool stored_remotely = false;
             std::string stored_peer_str = "";
             if (!existing_providers.empty()) {
                 std::cout << "    -> [E1 CAS DEDUP HIT] Parity Shard " << shard_id << " already exists on network! (0 bytes re-uploaded)\n";
-                stored_remotely = true;
                 stored_peer_str = existing_providers[0].ip + ":" + std::to_string(existing_providers[0].port);
-                for (const auto& peer : closest) {
-                    rpc_announce_shard(peer, shard_id);
+                for (const auto& peer : all_remote) {
+                    rpc_announce_shard(peer, shard_id, existing_providers[0]);
+                }
+            } else if (target_node.id == self_id_) {
+                // Store on Local Node (Self)
+                save_chunk_to_disk(shard_id, parity_buffers[m]);
+                stored_peer_str = my_ip + ":" + std::to_string(config_.port);
+                std::cout << "    -> Parity Shard " << shard_id << " saved to local storage [LOCAL OK]\n";
+                for (const auto& peer : all_remote) {
+                    rpc_announce_shard(peer, shard_id, self_contact);
                 }
             } else {
-                for (const auto& peer : closest) {
-                    if (rpc_store_chunk(peer, shard_id, parity_buffers[m])) {
-                        stored_remotely = true;
-                        stored_peer_str = peer.ip + ":" + std::to_string(peer.port);
-                        rpc_announce_shard(peer, shard_id);
-                        std::cout << "    -> Parity Shard " << shard_id << " dispersed to Peer " 
-                                  << peer.ip << ":" << peer.port << " [STORE_CHUNK OK]\n";
-                        break;
+                // Store on Remote Peer
+                if (rpc_store_chunk(target_node, shard_id, parity_buffers[m])) {
+                    stored_peer_str = target_node.ip + ":" + std::to_string(target_node.port);
+                    std::cout << "    -> Parity Shard " << shard_id << " dispersed to Peer " 
+                              << target_node.ip << ":" << target_node.port << " [STORE_CHUNK OK]\n";
+                    {
+                        std::lock_guard<std::mutex> lock(mu_);
+                        shard_providers_[shard_id].push_back(target_node);
+                    }
+                    for (const auto& peer : all_remote) {
+                        rpc_announce_shard(peer, shard_id, target_node);
+                    }
+                } else {
+                    // Fallback to local storage if target peer failed
+                    save_chunk_to_disk(shard_id, parity_buffers[m]);
+                    stored_peer_str = my_ip + ":" + std::to_string(config_.port);
+                    std::cout << "    -> Parity Shard " << shard_id << " saved to local storage [LOCAL FALLBACK]\n";
+                    for (const auto& peer : all_remote) {
+                        rpc_announce_shard(peer, shard_id, self_contact);
                     }
                 }
-            }
-            if (!stored_remotely || closest.empty()) {
-                save_chunk_to_disk(shard_id, parity_buffers[m]);
-                stored_peer_str = (config_.announce_ip.empty() ? "127.0.0.1" : config_.announce_ip) + ":" + std::to_string(config_.port);
-                std::cout << "    -> Parity Shard " << shard_id << " saved to local storage [LOCAL OK]\n";
             }
             s_item["stored_peer"] = stored_peer_str;
             shards_meta_arr.push_back(s_item);
