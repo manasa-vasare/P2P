@@ -379,8 +379,12 @@ void P2PHttpServer::handle_client(socket_t client_fd) {
         uint16_t self_port = node_.port();
 
         for (const auto& p : peers) {
-            // Skip self and any loopback/local addresses
-            if (p.ip == "127.0.0.1" || p.ip == "localhost" || p.ip == "0.0.0.0" || (p.ip == self_ann_ip && p.port == self_port)) {
+            // Skip self: match node ID or matching endpoint (IP and port)
+            if (p.id == node_.id()) {
+                continue;
+            }
+            if ((p.ip == self_ann_ip && p.port == self_port) ||
+                (p.port == self_port && (p.ip == "127.0.0.1" || p.ip == "localhost" || p.ip == "0.0.0.0"))) {
                 continue;
             }
             // Skip host-only VM adapters (VMware/VirtualBox) if running on physical LAN
