@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 480" width="100%" height="100%">
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; rx: 12px; stroke: #e2e8f0; stroke-width: 1.5; }
+      .title { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-weight: 700; font-size: 15px; fill: #0f172a; letter-spacing: 0.5px; text-anchor: middle; }
+      .subtitle { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 11px; fill: #64748b; text-anchor: middle; }
+      .card-bg { fill: #ffffff; rx: 8px; stroke: #e2e8f0; stroke-width: 1; }
+      .tier-header { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-weight: 700; font-size: 12px; fill: #ffffff; text-anchor: middle; }
+      .subcard-bg { fill: #f8fafc; rx: 6px; stroke: #cbd5e1; stroke-width: 1; }
+      .subcard-title { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-weight: 600; font-size: 11px; fill: #1e293b; text-anchor: middle; }
+      .subcard-desc { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 9.5px; fill: #64748b; text-anchor: middle; }
+      .caption { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-style: italic; font-size: 12px; fill: #334155; text-anchor: middle; }
+      .arrow { stroke: #94a3b8; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+      .arrow-label { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 8.5px; fill: #64748b; text-anchor: middle; }
+    </style>
+    <marker id="arrowhead" markerWidth="6" markerHeight="4" refX="5" refY="2" orient="auto">
+      <polygon points="0 0, 6 2, 0 4" fill="#94a3b8" />
+    </marker>
+  </defs>
+
+  <!-- Container Box -->
+  <rect x="20" y="15" width="1060" height="420" class="bg" />
+
+  <!-- Title & Subtitle -->
+  <text x="550" y="50" class="title">HIGH-LEVEL SYSTEM &amp; COMPONENT ARCHITECTURE</text>
+  <text x="550" y="68" class="subtitle">Symmetric Peer Decomposition &amp; Distributed Communication Flow</text>
+
+  <!-- ================= TIER 1: INTERFACE & TRANSPORT ================= -->
+  <g transform="translate(45, 90)">
+    <rect x="0" y="0" width="225" height="315" class="card-bg" />
+    <path d="M 0 8 Q 0 0 8 0 L 217 0 Q 225 0 225 8 L 225 32 L 0 32 Z" fill="#2563eb" />
+    <text x="112.5" y="21" class="tier-header">1. Interface &amp; Transport Tier</text>
+
+    <!-- Subcard 1 -->
+    <rect x="12" y="45" width="201" height="58" class="subcard-bg" />
+    <text x="112.5" y="68" class="subcard-title">CLI Interactive Shell</text>
+    <text x="112.5" y="86" class="subcard-desc">publish, download, peers, repair</text>
+
+    <!-- Subcard 2 -->
+    <rect x="12" y="112" width="201" height="58" class="subcard-bg" />
+    <text x="112.5" y="135" class="subcard-title">Async TCP Socket Server</text>
+    <text x="112.5" y="153" class="subcard-desc">Non-blocking Multi-threaded I/O</text>
+
+    <!-- Subcard 3 -->
+    <rect x="12" y="179" width="201" height="58" class="subcard-bg" />
+    <text x="112.5" y="202" class="subcard-title">Binary Protocol Framer</text>
+    <text x="112.5" y="220" class="subcard-desc">Magic 0x52464531 + Length-prefix</text>
+
+    <!-- Subcard 4 -->
+    <rect x="12" y="246" width="201" height="58" class="subcard-bg" />
+    <text x="112.5" y="269" class="subcard-title">Peer Connection Manager</text>
+    <text x="112.5" y="287" class="subcard-desc">Keep-alive &amp; Transfer Queue</text>
+  </g>
+
+  <!-- Arrow Tier 1 -> Tier 2 -->
+  <line x1="270" y1="245" x2="305" y2="245" class="arrow" />
+  <text x="287" y="238" class="arrow-label">RPC</text>
+
+  <!-- ================= TIER 2: DHT & ROUTING ================= -->
+  <g transform="translate(310, 90)">
+    <rect x="0" y="0" width="225" height="315" class="card-bg" />
+    <path d="M 0 8 Q 0 0 8 0 L 217 0 Q 225 0 225 8 L 225 32 L 0 32 Z" fill="#6366f1" />
+    <text x="112.5" y="21" class="tier-header">2. Kademlia DHT Engine</text>
+
+    <!-- Subcard 1 -->
+    <rect x="12" y="45" width="201" height="58" class="subcard-bg" />
+    <text x="112.5" y="68" class="subcard-title">256-bit Node ID Space</text>
+    <text x="112.5" y="86" class="subcard-desc">Cryptographic Peer Identity</text>
+
+    <!-- Subcard 2 -->
+    <rect x="12" y="112" width="201" height="58" class="subcard-bg" />
+    <text x="112.5" y="135" class="subcard-title">k-Bucket Routing Table</text>
+    <text x="112.5" y="153" class="subcard-desc">256 buckets, k=8 nodes per bucket</text>
+
+    <!-- Subcard 3 -->
+    <rect x="12" y="179" width="201" height="58" class="subcard-bg" />
+    <text x="112.5" y="202" class="subcard-title">XOR Distance Metric Router</text>
+    <text x="112.5" y="220" class="subcard-desc">d(x, y) = x ^ y, O(log N) lookup</text>
+
+    <!-- Subcard 4 -->
+    <rect x="12" y="246" width="201" height="58" class="subcard-bg" />
+    <text x="112.5" y="269" class="subcard-title">Shard Provider Index</text>
+    <text x="112.5" y="287" class="subcard-desc">Decentralized Shard Location Map</text>
+  </g>
+
+  <!-- Arrow Tier 2 -> Tier 3 -->
+  <line x1="535" y1="245" x2="570" y2="245" class="arrow" />
+  <text x="552" y="238" class="arrow-label">Route</text>
+
+  <!-- ================= TIER 3: CHUNKING & CODING ================= -->
+  <g transform="translate(575, 90)">
+    <rect x="0" y="0" width="225" height="315" class="card-bg" />
+    <path d="M 0 8 Q 0 0 8 0 L 217 0 Q 225 0 225 8 L 225 32 L 0 32 Z" fill="#0284c7" />
+    <text x="112.5" y="21" class="tier-header">3. Chunking &amp; Coding Engine</text>
+
+    <!-- Subcard 1 -->
+    <rect x="12" y="45" width="201" height="58" class="subcard-bg" />
+    <text x="112.5" y="68" class="subcard-title">DACA Adaptive Chunker</text>
+    <text x="112.5" y="86" class="subcard-desc">Dynamic 64 KB – 8 MB Shard Sizing</text>
+
+    <!-- Subcard 2 -->
+    <rect x="12" y="112" width="201" height="58" class="subcard-bg" />
+    <text x="112.5" y="135" class="subcard-title">Custom Sponge Hash (DSSH)</text>
+    <text x="112.5" y="153" class="subcard-desc">Keccak-f[1600] 24-round (No OpenSSL)</text>
+
+    <!-- Subcard 3 -->
+    <rect x="12" y="179" width="201" height="58" class="subcard-bg" />
+    <text x="112.5" y="202" class="subcard-title">Cauchy RS(3,2) over GF(256)</text>
+    <text x="112.5" y="220" class="subcard-desc">Parity Encoding via Log/ALog Tables</text>
+
+    <!-- Subcard 4 -->
+    <rect x="12" y="246" width="201" height="58" class="subcard-bg" />
+    <text x="112.5" y="269" class="subcard-title">In-Memory RS Decoder</text>
+    <text x="112.5" y="287" class="subcard-desc">Gauss-Jordan Matrix Inversion</text>
+  </g>
+
+  <!-- Arrow Tier 3 -> Tier 4 -->
+  <line x1="800" y1="245" x2="835" y2="245" class="arrow" />
+  <text x="817" y="238" class="arrow-label">Store</text>
+
+  <!-- ================= TIER 4: LOCAL STORAGE & HEALING ================= -->
+  <g transform="translate(840, 90)">
+    <rect x="0" y="0" width="225" height="315" class="card-bg" />
+    <path d="M 0 8 Q 0 0 8 0 L 217 0 Q 225 0 225 8 L 225 32 L 0 32 Z" fill="#059669" />
+    <text x="112.5" y="21" class="tier-header">4. Local Storage &amp; Healing Tier</text>
+
+    <!-- Subcard 1 -->
+    <rect x="12" y="45" width="201" height="58" class="subcard-bg" />
+    <text x="112.5" y="68" class="subcard-title">Content-Addressed Shard Store</text>
+    <text x="112.5" y="86" class="subcard-desc">Immutable Raw Binaries (/shards)</text>
+
+    <!-- Subcard 2 -->
+    <rect x="12" y="112" width="201" height="58" class="subcard-bg" />
+    <text x="112.5" y="135" class="subcard-title">Replicated Manifest Store</text>
+    <text x="112.5" y="153" class="subcard-desc">JSON Metadata Index (/manifests)</text>
+
+    <!-- Subcard 3 -->
+    <rect x="12" y="179" width="201" height="58" class="subcard-bg" />
+    <text x="112.5" y="202" class="subcard-title">Autonomous Durability Scrubber</text>
+    <text x="112.5" y="220" class="subcard-desc">Proactive Health Sweep &amp; Self-Repair</text>
+
+    <!-- Subcard 4 -->
+    <rect x="12" y="246" width="201" height="58" class="subcard-bg" />
+    <text x="112.5" y="269" class="subcard-title">Atomic Write Pipeline</text>
+    <text x="112.5" y="287" class="subcard-desc">.tmp Stage -> fsync -> Atomic Rename</text>
+  </g>
+
+  <!-- Caption -->
+  <text x="550" y="460" class="caption">Fig 1. High-Level System Architecture &amp; Component Interaction</text>
+</svg>

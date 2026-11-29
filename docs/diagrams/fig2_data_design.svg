@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 480" width="100%" height="100%">
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; rx: 12px; stroke: #e2e8f0; stroke-width: 1.5; }
+      .title { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-weight: 700; font-size: 15px; fill: #0f172a; letter-spacing: 0.5px; text-anchor: middle; }
+      .subtitle { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 11px; fill: #64748b; text-anchor: middle; }
+      .table-card { fill: #ffffff; rx: 8px; stroke: #cbd5e1; stroke-width: 1; }
+      .table-header-bg { rx: 8px; }
+      .table-header-text { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-weight: 700; font-size: 11px; fill: #ffffff; text-anchor: middle; }
+      .field-pk { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-weight: 600; font-size: 10px; fill: #0284c7; }
+      .field-fk { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-weight: 600; font-size: 10px; fill: #8b5cf6; }
+      .field-name { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-weight: 500; font-size: 10px; fill: #1e293b; }
+      .field-type { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 9.5px; fill: #64748b; }
+      .caption { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-style: italic; font-size: 12px; fill: #334155; text-anchor: middle; }
+      .rel-line { stroke: #94a3b8; stroke-width: 1.5; fill: none; stroke-dasharray: 4,4; }
+      .arrow-solid { stroke: #64748b; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    </style>
+    <marker id="arrowhead" markerWidth="6" markerHeight="4" refX="5" refY="2" orient="auto">
+      <polygon points="0 0, 6 2, 0 4" fill="#64748b" />
+    </marker>
+  </defs>
+
+  <!-- Container Box -->
+  <rect x="20" y="15" width="1060" height="420" class="bg" />
+
+  <!-- Title & Subtitle -->
+  <text x="550" y="48" class="title">DECENTRALIZED DATA DESIGN &amp; SCHEMATIC ARCHITECTURE</text>
+  <text x="550" y="66" class="subtitle">Content-Addressed Manifest Schema, Shard Metadata &amp; Binary Wire Protocol</text>
+
+  <!-- ================= TABLE 1: FILE_MANIFEST ================= -->
+  <g transform="translate(45, 90)">
+    <rect x="0" y="0" width="220" height="180" class="table-card" />
+    <path d="M 0 8 Q 0 0 8 0 L 212 0 Q 220 0 220 8 L 220 28 L 0 28 Z" fill="#0f172a" />
+    <text x="110" y="19" class="table-header-text">FILE_MANIFEST (JSON Document)</text>
+
+    <text x="15" y="48" class="field-pk">🔑 file_sha256</text><text x="115" y="48" class="field-type">: VARCHAR(64) [DSSH]</text>
+    <text x="15" y="70" class="field-name">  file_name</text><text x="115" y="70" class="field-type">: VARCHAR(128)</text>
+    <text x="15" y="92" class="field-name">  file_size</text><text x="115" y="92" class="field-type">: UINT64 [Bytes]</text>
+    <text x="15" y="114" class="field-name">  shard_size</text><text x="115" y="114" class="field-type">: UINT32 [DACA]</text>
+    <text x="15" y="136" class="field-name">  rs_k / rs_m</text><text x="115" y="136" class="field-type">: UINT8 [2, 1]</text>
+    <text x="15" y="158" class="field-name">  total_stripes</text><text x="115" y="158" class="field-type">: UINT32</text>
+  </g>
+
+  <!-- ================= TABLE 2: SHARD_METADATA ================= -->
+  <g transform="translate(45, 290)">
+    <rect x="0" y="0" width="220" height="125" class="table-card" />
+    <path d="M 0 8 Q 0 0 8 0 L 212 0 Q 220 0 220 8 L 220 28 L 0 28 Z" fill="#1e293b" />
+    <text x="110" y="19" class="table-header-text">SHARD_METADATA (Contained Entity)</text>
+
+    <text x="15" y="48" class="field-pk">🔑 shard_id</text><text x="115" y="48" class="field-type">: VARCHAR(64) [PK]</text>
+    <text x="15" y="68" class="field-fk">🔗 file_sha256</text><text x="115" y="68" class="field-type">: VARCHAR(64) [FK]</text>
+    <text x="15" y="88" class="field-name">  stripe / index</text><text x="115" y="88" class="field-type">: UINT32 / UINT8</text>
+    <text x="15" y="108" class="field-name">  is_parity</text><text x="115" y="108" class="field-type">: BOOLEAN (0/1)</text>
+  </g>
+
+  <!-- Relationship Arrow Manifest -> Shard -->
+  <line x1="155" y1="270" x2="155" y2="290" class="arrow-solid" />
+
+  <!-- ================= TABLE 3: DHT_PROVIDER_INDEX ================= -->
+  <g transform="translate(305, 90)">
+    <rect x="0" y="0" width="230" height="180" class="table-card" />
+    <path d="M 0 8 Q 0 0 8 0 L 222 0 Q 230 0 230 8 L 230 28 L 0 28 Z" fill="#0f172a" />
+    <text x="115" y="19" class="table-header-text">DHT_PROVIDER_INDEX (In-Memory Map)</text>
+
+    <text x="15" y="48" class="field-fk">🔗 shard_id</text><text x="120" y="48" class="field-type">: VARCHAR(64) [Key]</text>
+    <text x="15" y="72" class="field-name">  provider_id</text><text x="120" y="72" class="field-type">: VARCHAR(64) [DHTId]</text>
+    <text x="15" y="96" class="field-name">  provider_ip</text><text x="120" y="96" class="field-type">: VARCHAR(15) [IPv4]</text>
+    <text x="15" y="120" class="field-name">  provider_port</text><text x="120" y="120" class="field-type">: UINT16</text>
+    <text x="15" y="144" class="field-name">  last_announced</text><text x="120" y="144" class="field-type">: TIMESTAMP</text>
+    <text x="15" y="166" class="field-name">  is_reachable</text><text x="120" y="166" class="field-type">: BOOLEAN</text>
+  </g>
+
+  <!-- Relationship Arrow Shard -> Provider -->
+  <line x1="265" y1="350" x2="420" y2="350" class="rel-line" />
+  <line x1="420" y1="350" x2="420" y2="270" class="arrow-solid" />
+
+  <!-- ================= TABLE 4: K_BUCKET_ROUTING_ENTRY ================= -->
+  <g transform="translate(305, 290)">
+    <rect x="0" y="0" width="230" height="125" class="table-card" />
+    <path d="M 0 8 Q 0 0 8 0 L 222 0 Q 230 0 230 8 L 230 28 L 0 28 Z" fill="#1e293b" />
+    <text x="115" y="19" class="table-header-text">K_BUCKET_ROUTING_ENTRY (DHT Table)</text>
+
+    <text x="15" y="48" class="field-pk">🔑 node_id</text><text x="120" y="48" class="field-type">: UINT8[32] [256-bit]</text>
+    <text x="15" y="68" class="field-name">  ip_address</text><text x="120" y="68" class="field-type">: VARCHAR(15)</text>
+    <text x="15" y="88" class="field-name">  port</text><text x="120" y="88" class="field-type">: UINT16</text>
+    <text x="15" y="108" class="field-name">  xor_distance</text><text x="120" y="108" class="field-type">: UINT256 [d(x,y)]</text>
+  </g>
+
+  <!-- ================= TABLE 5: BINARY_WIRE_PROTOCOL ================= -->
+  <g transform="translate(575, 90)">
+    <rect x="0" y="0" width="490" height="145" class="table-card" />
+    <path d="M 0 8 Q 0 0 8 0 L 482 0 Q 490 0 490 8 L 490 28 L 0 28 Z" fill="#047857" />
+    <text x="245" y="19" class="table-header-text">BINARY TCP WIRE PROTOCOL (Network Framing Structure)</text>
+
+    <rect x="15" y="40" width="105" height="42" fill="#ecfdf5" stroke="#10b981" rx="4" />
+    <text x="67" y="57" font-size="9" font-weight="700" fill="#065f46" text-anchor="middle">Magic Prefix</text>
+    <text x="67" y="73" font-size="8.5" fill="#047857" text-anchor="middle">0x52464531 (4B)</text>
+
+    <rect x="130" y="40" width="115" height="42" fill="#eff6ff" stroke="#3b82f6" rx="4" />
+    <text x="187" y="57" font-size="9" font-weight="700" fill="#1e40af" text-anchor="middle">Header Length</text>
+    <text x="187" y="73" font-size="8.5" fill="#2563eb" text-anchor="middle">uint32_t (4B)</text>
+
+    <rect x="255" y="40" width="115" height="42" fill="#eff6ff" stroke="#3b82f6" rx="4" />
+    <text x="312" y="57" font-size="9" font-weight="700" fill="#1e40af" text-anchor="middle">Payload Length</text>
+    <text x="312" y="73" font-size="8.5" fill="#2563eb" text-anchor="middle">uint64_t (8B)</text>
+
+    <rect x="380" y="40" width="95" height="42" fill="#fdf4ff" stroke="#c084fc" rx="4" />
+    <text x="427" y="57" font-size="9" font-weight="700" fill="#86198f" text-anchor="middle">RPC Type</text>
+    <text x="427" y="73" font-size="8.5" fill="#9333ea" text-anchor="middle">JSON Header</text>
+
+    <rect x="15" y="92" width="460" height="38" fill="#f8fafc" stroke="#94a3b8" rx="4" />
+    <text x="245" y="107" font-size="9.5" font-weight="600" fill="#1e293b" text-anchor="middle">Contiguous Binary Shard Payload Buffer</text>
+    <text x="245" y="122" font-size="8.5" fill="#64748b" text-anchor="middle">Raw Data/Parity Bytes (Exact Payload Length)</text>
+  </g>
+
+  <!-- ================= TABLE 6: ON-DISK PERSISTENCE LAYOUT ================= -->
+  <g transform="translate(575, 255)">
+    <rect x="0" y="0" width="490" height="160" class="table-card" />
+    <path d="M 0 8 Q 0 0 8 0 L 482 0 Q 490 0 490 8 L 490 28 L 0 28 Z" fill="#0f172a" />
+    <text x="245" y="19" class="table-header-text">ON-DISK FLAT-FILE PERSISTENCE MODEL (Zero Database Overhead)</text>
+
+    <text x="20" y="52" font-family="Consolas, monospace" font-size="10" font-weight="700" fill="#0284c7">data/node_&lt;port&gt;/</text>
+    <text x="35" y="72" font-family="Consolas, monospace" font-size="9.5" fill="#1e293b">├── <tspan font-weight="700" fill="#059669">shards/</tspan>               <tspan fill="#64748b"># Immutable Content-Addressed Shard Binaries</tspan></text>
+    <text x="35" y="92" font-family="Consolas, monospace" font-size="9" fill="#334155">│   ├── b9b17808-S0000-D0.chunk   (32 KB Raw Data Shard 0)</text>
+    <text x="35" y="108" font-family="Consolas, monospace" font-size="9" fill="#334155">│   ├── b9b17808-S0000-D1.chunk   (32 KB Raw Data Shard 1)</text>
+    <text x="35" y="124" font-family="Consolas, monospace" font-size="9" fill="#7c3aed">│   └── b9b17808-S0000-P0.chunk   (32 KB Cauchy Parity Shard 0)</text>
+    <text x="35" y="144" font-family="Consolas, monospace" font-size="9.5" fill="#1e293b">└── <tspan font-weight="700" fill="#0284c7">manifests/</tspan>            <tspan fill="#64748b"># Replicated JSON File Metadata Documents</tspan></text>
+  </g>
+
+  <!-- Caption -->
+  <text x="550" y="460" class="caption">Fig 2. Decentralized Data Design, Manifest Schema &amp; Storage Architecture</text>
+</svg>

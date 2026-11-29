@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Stage 2 – System Design: Pure P2P Resilient Distributed Storage Engine</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+      color: #1e293b;
+      background: #f1f5f9;
+      margin: 0;
+      padding: 40px 20px;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 40px 50px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    }
+    h1 {
+      font-size: 26px;
+      font-weight: 800;
+      color: #0f172a;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 15px;
+      margin-bottom: 30px;
+    }
+    h2 {
+      font-size: 20px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-top: 40px;
+      margin-bottom: 16px;
+    }
+    .diagram-wrapper {
+      margin: 20px 0;
+      background: #ffffff;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    }
+    .diagram-wrapper img, .diagram-wrapper svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    ul {
+      margin: 15px 0 35px 20px;
+      padding: 0;
+    }
+    li {
+      margin-bottom: 10px;
+      font-size: 14.5px;
+      color: #334155;
+    }
+    li strong {
+      color: #0f172a;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 4px;
+      background: #e0f2fe;
+      color: #0369a1;
+      margin-right: 6px;
+    }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .container { box-shadow: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Stage 2 – System Design</h1>
+
+  <!-- ================= 1. ARCHITECTURE ================= -->
+  <h2>1. Architecture</h2>
+  <div class="diagram-wrapper">
+    <object data="diagrams/fig1_architecture.svg" type="image/svg+xml" width="100%"></object>
+  </div>
+  <ul>
+    <li><strong>100% Pure Peer-to-Peer serverless mesh topology:</strong> Eliminates central coordinator single points of failure (SPOF); all peers execute symmetric roles.</li>
+    <li><strong>256-bit Kademlia Distributed Hash Table (DHT):</strong> Utilizes XOR metric distance routing (<code>d(x, y) = x ^ y</code>) for <code>O(log N)</code> decentralized peer and shard discovery.</li>
+    <li><strong>Dynamic Adaptive Chunking Algorithm (DACA):</strong> Dynamically scales shard boundaries from 64 KB to 8 MB based on file size tiers to optimize TCP MTU and disk I/O.</li>
+    <li><strong>Systematic Cauchy Reed–Solomon RS(3,2) erasure coding over GF(256):</strong> Reduces storage overhead to 50% (compared to 200% in 3× replication) while maintaining complete fault tolerance.</li>
+    <li><strong>In-memory Galois Field Gauss–Jordan matrix inversion:</strong> Enables real-time, sub-microsecond degraded shard reconstruction when peers crash.</li>
+    <li><strong>Cryptographic Content-Addressed Storage (CAS) via Custom DSSH:</strong> From-scratch 24-round Keccak-f[1600] Sponge Hash with zero external OpenSSL dependencies for end-to-end bit-rot detection.</li>
+    <li><strong>Autonomous decentralized background durability scrubbing:</strong> Proactive self-healing daemon monitors DHT provider health and re-seeds missing shards without master coordination.</li>
+    <li><strong>Non-blocking asynchronous TCP wire protocol:</strong> Custom framing (<code>0x52464531</code>) separating JSON control headers from raw binary payloads.</li>
+  </ul>
+
+  <!-- ================= 2. DATA DESIGN ================= -->
+  <h2>2. Data Design</h2>
+  <div class="diagram-wrapper">
+    <object data="diagrams/fig2_data_design.svg" type="image/svg+xml" width="100%"></object>
+  </div>
+  <ul>
+    <li><strong>Decentralized Content-Addressed Manifest Model:</strong> Eliminates traditional relational database bottlenecks by using JSON manifests identified by whole-file 256-bit DSSH root digests.</li>
+    <li><strong>Normalized Shard Entity Schema:</strong> Tracks <code>shard_id</code>, numeric <code>stripe</code>, <code>index</code>, <code>is_parity</code> flag, and per-shard DSSH digests for fine-grained chunk verification.</li>
+    <li><strong>In-Memory Kademlia Routing Table:</strong> 256 <code>k-buckets</code> (bucket capacity <code>k = 8</code>) storing <code>NodeContact</code> tuples (256-bit Node ID, IP address, port, and last-seen timestamp).</li>
+    <li><strong>Decentralized DHT Shard Provider Index:</strong> Maps each cryptographic <code>shard_id</code> to sets of verified peer contacts without requiring a central database.</li>
+    <li><strong>Atomic On-Disk Flat-File Persistence:</strong> Shards are committed using a <code>.tmp -> fsync -> atomic rename</code> pipeline, ensuring zero torn writes during power failures.</li>
+  </ul>
+
+  <!-- ================= 3. ALGORITHM DESIGN ================= -->
+  <h2>3. Algorithm Design</h2>
+  <div class="diagram-wrapper">
+    <object data="diagrams/fig3_algorithm_design.svg" type="image/svg+xml" width="100%"></object>
+  </div>
+  <ul>
+    <li><strong>From-Scratch Domain-Separated Sponge Hash (DSSH):</strong> Implements the 24-round Keccak-f[1600] permutation (<code>θ, ρ, π, χ, ι</code>) operating on a 5×5×64-bit state matrix with bitrate <code>r = 1088</code> and capacity <code>c = 512</code>.</li>
+    <li><strong>Cryptographic Domain Separation:</strong> Injects strict 1-byte domain prefixes (<code>0x01</code> Data Shards, <code>0x02</code> Parity Shards, <code>0x04</code> Manifests) to mathematically eliminate cross-type collision attacks.</li>
+    <li><strong>Systematic Cauchy Reed-Solomon Codec:</strong> Constructed over Galois Field <code>GF(2^8)</code> using primitive irreducible polynomial <code>x^8 + x^4 + x^3 + x^2 + 1</code> (0x11D) with precomputed 512-entry log/antilog tables for O(1) field multiplication.</li>
+    <li><strong>Cauchy Generator Matrix Invertibility:</strong> Generates parity via Cauchy matrix <code>C[i,j] = 1 / ((k+i) ^ j)</code>; every square submatrix is non-singular, guaranteeing that any <code>k</code> surviving shards reconstruct the stripe.</li>
+    <li><strong>Kademlia XOR Metric Tree Routing:</strong> Metric <code>d(x, y) = x ^ y</code> satisfies identity, symmetry, and triangle inequality axioms, ensuring logarithmic convergence in <code>O(log N)</code> hops.</li>
+    <li><strong>Autonomous Durability Recovery Flow:</strong> Periodic background sweep queries DHT providers, detects dead peers, pulls surviving shards, and executes in-memory Gauss-Jordan matrix recovery.</li>
+  </ul>
+
+  <!-- ================= 4. SECURITY DESIGN ================= -->
+  <h2>4. Security Design</h2>
+  <div class="diagram-wrapper">
+    <object data="diagrams/fig4_security_design.svg" type="image/svg+xml" width="100%"></object>
+  </div>
+  <ul>
+    <li><strong>Wire & Transport Shield:</strong> Binary framing protocol enforces magic prefix (<code>0x52464531</code>) validation and strict buffer length-bounds checking to prevent buffer-overflow exploits.</li>
+    <li><strong>Cryptographic Domain Isolation:</strong> Domain separation tags prevent type-confusion attacks between raw data shards, parity shards, and manifests.</li>
+    <li><strong>Zero External Library Attack Surface:</strong> Completely eliminated OpenSSL (<code>libcrypto</code>), removing external dependency supply-chain vulnerabilities and third-party CVE risks.</li>
+    <li><strong>Content-Addressed Immutability & Anti-Bit-Rot:</strong> Files and shards are addressed by their 256-bit cryptographic digest. Recomputed on transfer and checked before disk write; corrupt shards are immediately rejected.</li>
+    <li><strong>Kademlia k-Bucket Eviction Defense:</strong> Full buckets ping existing contacts before accepting new ones, giving preference to long-lived stable peers and mitigating Sybil and Eclipse attacks.</li>
+  </ul>
+</div>
+
+</body>
+</html>

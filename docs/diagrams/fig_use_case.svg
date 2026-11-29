@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1050 620" width="100%" height="100%">
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; rx: 12px; stroke: #e2e8f0; stroke-width: 1.5; }
+      .title { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-weight: 700; font-size: 15px; fill: #0f172a; letter-spacing: 0.5px; text-anchor: middle; }
+      .subtitle { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 11px; fill: #64748b; text-anchor: middle; }
+      .boundary { fill: #ffffff; stroke: #2563eb; stroke-width: 2; rx: 10px; }
+      .boundary-header { fill: #2563eb; }
+      .boundary-title { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-weight: 700; font-size: 12px; fill: #ffffff; text-anchor: middle; }
+      .actor-label { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-weight: 700; font-size: 11px; fill: #1e293b; text-anchor: middle; }
+      .actor-stereo { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 9.5px; fill: #64748b; text-anchor: middle; }
+      .usecase-oval { fill: #eff6ff; stroke: #3b82f6; stroke-width: 1.5; }
+      .usecase-text { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-weight: 600; font-size: 10.5px; fill: #1e3a8a; text-anchor: middle; }
+      .assoc-line { stroke: #64748b; stroke-width: 1.5; fill: none; }
+      .caption { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-style: italic; font-size: 12px; fill: #334155; text-anchor: middle; }
+    </style>
+  </defs>
+
+  <!-- Container Box -->
+  <rect x="20" y="15" width="1010" height="575" class="bg" />
+
+  <!-- Title & Subtitle -->
+  <text x="525" y="46" class="title">UML USE CASE DIAGRAM — SYSTEM BOUNDARY &amp; ACTORS</text>
+  <text x="525" y="64" class="subtitle">Primary Actors, Boundary Scope &amp; Core Functional Use Cases (UC-01 to UC-09)</text>
+
+  <!-- ================= ACTOR 1: USER / CLIENT (LEFT) ================= -->
+  <g transform="translate(100, 270)">
+    <circle cx="0" cy="-60" r="16" fill="none" stroke="#2563eb" stroke-width="2.5" />
+    <line x1="0" y1="-44" x2="0" y2="0" stroke="#2563eb" stroke-width="2.5" />
+    <line x1="-24" y1="-28" x2="24" y2="-28" stroke="#2563eb" stroke-width="2.5" />
+    <line x1="0" y1="0" x2="-20" y2="40" stroke="#2563eb" stroke-width="2.5" />
+    <line x1="0" y1="0" x2="20" y2="40" stroke="#2563eb" stroke-width="2.5" />
+
+    <text x="0" y="62" class="actor-stereo">&lt;&lt;Primary Actor&gt;&gt;</text>
+    <text x="0" y="78" class="actor-label">User / Client</text>
+  </g>
+
+  <!-- ================= SYSTEM BOUNDARY ================= -->
+  <g transform="translate(255, 85)">
+    <rect x="0" y="0" width="540" height="490" class="boundary" />
+    <path d="M 0 10 Q 0 0 10 0 L 530 0 Q 540 0 540 10 L 540 32 L 0 32 Z" class="boundary-header" />
+    <text x="270" y="21" class="boundary-title">System Boundary: Resilient Multi-Peer File Distribution &amp; Recovery Engine</text>
+
+    <!-- UC-01 -->
+    <g transform="translate(270, 58)">
+      <ellipse cx="0" cy="0" rx="215" ry="18" class="usecase-oval" />
+      <text x="0" y="4" class="usecase-text">UC-01: Upload file for distribution</text>
+    </g>
+
+    <!-- UC-02 -->
+    <g transform="translate(270, 106)">
+      <ellipse cx="0" cy="0" rx="215" ry="18" class="usecase-oval" />
+      <text x="0" y="4" class="usecase-text">UC-02: Join / register in network</text>
+    </g>
+
+    <!-- UC-03 -->
+    <g transform="translate(270, 154)">
+      <ellipse cx="0" cy="0" rx="215" ry="18" class="usecase-oval" />
+      <text x="0" y="4" class="usecase-text">UC-03: Announce availability &amp; capacity</text>
+    </g>
+
+    <!-- UC-04 -->
+    <g transform="translate(270, 202)">
+      <ellipse cx="0" cy="0" rx="215" ry="18" class="usecase-oval" />
+      <text x="0" y="4" class="usecase-text">UC-04: Distribute and store chunks (RS Shards)</text>
+    </g>
+
+    <!-- UC-05 -->
+    <g transform="translate(270, 250)">
+      <ellipse cx="0" cy="0" rx="215" ry="18" class="usecase-oval" />
+      <text x="0" y="4" class="usecase-text">UC-05: Request file for retrieval</text>
+    </g>
+
+    <!-- UC-06 -->
+    <g transform="translate(270, 298)">
+      <ellipse cx="0" cy="0" rx="215" ry="18" class="usecase-oval" />
+      <text x="0" y="4" class="usecase-text">UC-06: Verify chunk integrity (DSSH Hash)</text>
+    </g>
+
+    <!-- UC-07 -->
+    <g transform="translate(270, 346)">
+      <ellipse cx="0" cy="0" rx="215" ry="18" class="usecase-oval" />
+      <text x="0" y="4" class="usecase-text">UC-07: Handle missing chunk (Peer Failure Recovery)</text>
+    </g>
+
+    <!-- UC-08 -->
+    <g transform="translate(270, 394)">
+      <ellipse cx="0" cy="0" rx="215" ry="18" class="usecase-oval" />
+      <text x="0" y="4" class="usecase-text">UC-08: Reconstruct file (Sequence Ordered Concatenation)</text>
+    </g>
+
+    <!-- UC-09 -->
+    <g transform="translate(270, 442)">
+      <ellipse cx="0" cy="0" rx="215" ry="18" class="usecase-oval" />
+      <text x="0" y="4" class="usecase-text">UC-09: Review monitoring and evaluation metrics</text>
+    </g>
+  </g>
+
+  <!-- ================= ACTOR 2: PEER / SYSTEM NODE (RIGHT) ================= -->
+  <g transform="translate(950, 270)">
+    <circle cx="0" cy="-60" r="16" fill="none" stroke="#059669" stroke-width="2.5" />
+    <line x1="0" y1="-44" x2="0" y2="0" stroke="#059669" stroke-width="2.5" />
+    <line x1="-24" y1="-28" x2="24" y2="-28" stroke="#059669" stroke-width="2.5" />
+    <line x1="0" y1="0" x2="-20" y2="40" stroke="#059669" stroke-width="2.5" />
+    <line x1="0" y1="0" x2="20" y2="40" stroke="#059669" stroke-width="2.5" />
+
+    <text x="0" y="62" class="actor-stereo">&lt;&lt;System / Peer&gt;&gt;</text>
+    <text x="0" y="78" class="actor-label">Storage Peer Node</text>
+  </g>
+
+  <!-- ================= ASSOCIATION LINES ================= -->
+  <!-- User connections: UC-01, UC-05, UC-09 -->
+  <line x1="125" y1="240" x2="310" y2="143" class="assoc-line" />
+  <line x1="125" y1="270" x2="310" y2="335" class="assoc-line" />
+  <line x1="125" y1="300" x2="310" y2="527" class="assoc-line" />
+
+  <!-- Peer connections: UC-02, UC-03, UC-04, UC-06, UC-07, UC-08 -->
+  <line x1="925" y1="220" x2="740" y2="191" class="assoc-line" />
+  <line x1="925" y1="240" x2="740" y2="239" class="assoc-line" />
+  <line x1="925" y1="260" x2="740" y2="287" class="assoc-line" />
+  <line x1="925" y1="280" x2="740" y2="383" class="assoc-line" />
+  <line x1="925" y1="300" x2="740" y2="431" class="assoc-line" />
+  <line x1="925" y1="320" x2="740" y2="479" class="assoc-line" />
+
+  <!-- Caption -->
+  <text x="525" y="605" class="caption">Fig 1.1 Use Case Diagram — System Boundary &amp; Actors (UC-01 to UC-09)</text>
+</svg>

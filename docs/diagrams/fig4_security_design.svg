@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 480" width="100%" height="100%">
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; rx: 12px; stroke: #e2e8f0; stroke-width: 1.5; }
+      .title { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-weight: 700; font-size: 15px; fill: #0f172a; letter-spacing: 0.5px; text-anchor: middle; }
+      .subtitle { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 11px; fill: #64748b; text-anchor: middle; }
+      .card-bg { fill: #ffffff; rx: 8px; stroke: #e2e8f0; stroke-width: 1; }
+      .tier-header { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-weight: 700; font-size: 12px; fill: #ffffff; text-anchor: middle; }
+      .subcard-bg { fill: #f8fafc; rx: 6px; stroke: #cbd5e1; stroke-width: 1; }
+      .subcard-title { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-weight: 600; font-size: 11px; fill: #1e293b; text-anchor: middle; }
+      .subcard-desc { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 9.5px; fill: #64748b; text-anchor: middle; }
+      .caption { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-style: italic; font-size: 12px; fill: #334155; text-anchor: middle; }
+      .arrow { stroke: #94a3b8; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+    </style>
+    <marker id="arrowhead" markerWidth="6" markerHeight="4" refX="5" refY="2" orient="auto">
+      <polygon points="0 0, 6 2, 0 4" fill="#94a3b8" />
+    </marker>
+  </defs>
+
+  <!-- Container Box -->
+  <rect x="20" y="15" width="1060" height="420" class="bg" />
+
+  <!-- Title & Subtitle -->
+  <text x="550" y="50" class="title">SECURITY ARCHITECTURE, TRUST BOUNDARIES &amp; DEFENSE-IN-DEPTH</text>
+  <text x="550" y="68" class="subtitle">Cryptographic Domain Separation, CAS Bit-Rot Shield &amp; Zero-Dependency Hardening</text>
+
+  <!-- ================= TIER 1: WIRE & TRANSPORT SHIELD ================= -->
+  <g transform="translate(45, 90)">
+    <rect x="0" y="0" width="225" height="315" class="card-bg" />
+    <path d="M 0 8 Q 0 0 8 0 L 217 0 Q 225 0 225 8 L 225 32 L 0 32 Z" fill="#0284c7" />
+    <text x="112.5" y="21" class="tier-header">1. Wire &amp; Transport Shield</text>
+
+    <!-- Subcard 1 -->
+    <rect x="12" y="45" width="201" height="75" class="subcard-bg" />
+    <text x="112.5" y="70" class="subcard-title">Magic Prefix Verification</text>
+    <text x="112.5" y="90" class="subcard-desc">Validates 0x52464531 on every packet</text>
+    <text x="112.5" y="105" class="subcard-desc">Drops malformed / foreign traffic</text>
+
+    <!-- Subcard 2 -->
+    <rect x="12" y="135" width="201" height="75" class="subcard-bg" />
+    <text x="112.5" y="160" class="subcard-title">Length-Prefixed Framing</text>
+    <text x="112.5" y="180" class="subcard-desc">Strict max buffer bounds checking</text>
+    <text x="112.5" y="195" class="subcard-desc">Prevents buffer-overflow exploits</text>
+
+    <!-- Subcard 3 -->
+    <rect x="12" y="225" width="201" height="75" class="subcard-bg" />
+    <text x="112.5" y="250" class="subcard-title">Socket Timeout &amp; Limits</text>
+    <text x="112.5" y="270" class="subcard-desc">Non-blocking async TCP I/O</text>
+    <text x="112.5" y="285" class="subcard-desc">Guards against Slowloris DoS</text>
+  </g>
+
+  <!-- Arrow Tier 1 -> Tier 2 -->
+  <line x1="270" y1="245" x2="305" y2="245" class="arrow" />
+
+  <!-- ================= TIER 2: CRYPTOGRAPHIC DOMAIN ISOLATION ================= -->
+  <g transform="translate(310, 90)">
+    <rect x="0" y="0" width="225" height="315" class="card-bg" />
+    <path d="M 0 8 Q 0 0 8 0 L 217 0 Q 225 0 225 8 L 225 32 L 0 32 Z" fill="#6366f1" />
+    <text x="112.5" y="21" class="tier-header">2. Domain Separation Gate</text>
+
+    <!-- Subcard 1 -->
+    <rect x="12" y="45" width="201" height="75" class="subcard-bg" />
+    <text x="112.5" y="70" class="subcard-title">1-Byte Domain Prefixing</text>
+    <text x="112.5" y="90" class="subcard-desc">0x01 Data, 0x02 Parity Shards</text>
+    <text x="112.5" y="105" class="subcard-desc">0x03 Stripe, 0x04 Manifest Root</text>
+
+    <!-- Subcard 2 -->
+    <rect x="12" y="135" width="201" height="75" class="subcard-bg" />
+    <text x="112.5" y="160" class="subcard-title">From-Scratch Sponge Hash</text>
+    <text x="112.5" y="180" class="subcard-desc">24-round Keccak-f[1600] permutation</text>
+    <text x="112.5" y="195" class="subcard-desc">Zero OpenSSL supply-chain CVEs</text>
+
+    <!-- Subcard 3 -->
+    <rect x="12" y="225" width="201" height="75" class="subcard-bg" />
+    <text x="112.5" y="250" class="subcard-title">Anti-Type-Confusion</text>
+    <text x="112.5" y="270" class="subcard-desc">Data &amp; parity never collide</text>
+    <text x="112.5" y="285" class="subcard-desc">Eliminates shard substitution spoofing</text>
+  </g>
+
+  <!-- Arrow Tier 2 -> Tier 3 -->
+  <line x1="535" y1="245" x2="570" y2="245" class="arrow" />
+
+  <!-- ================= TIER 3: CONTENT-ADDRESSED INTEGRITY GATE ================= -->
+  <g transform="translate(575, 90)">
+    <rect x="0" y="0" width="225" height="315" class="card-bg" />
+    <path d="M 0 8 Q 0 0 8 0 L 217 0 Q 225 0 225 8 L 225 32 L 0 32 Z" fill="#d97706" />
+    <text x="112.5" y="21" class="tier-header">3. Content-Addressed Shield</text>
+
+    <!-- Subcard 1 -->
+    <rect x="12" y="45" width="201" height="75" class="subcard-bg" />
+    <text x="112.5" y="70" class="subcard-title">CAS Immutability Principle</text>
+    <text x="112.5" y="90" class="subcard-desc">File ID = 256-bit DSSH Digest</text>
+    <text x="112.5" y="105" class="subcard-desc">Any byte tampering alters content ID</text>
+
+    <!-- Subcard 2 -->
+    <rect x="12" y="135" width="201" height="75" class="subcard-bg" />
+    <text x="112.5" y="160" class="subcard-title">Pre-Storage Hash Check</text>
+    <text x="112.5" y="180" class="subcard-desc">Recomputed upon TCP STORE_CHUNK</text>
+    <text x="112.5" y="195" class="subcard-desc">Immediate reject on corrupted transfers</text>
+
+    <!-- Subcard 3 -->
+    <rect x="12" y="225" width="201" height="75" class="subcard-bg" />
+    <text x="112.5" y="250" class="subcard-title">Post-Download Bit-Rot Audit</text>
+    <text x="112.5" y="270" class="subcard-desc">Validates every surviving &amp; repaired</text>
+    <text x="112.5" y="285" class="subcard-desc">shard against manifest before commit</text>
+  </g>
+
+  <!-- Arrow Tier 3 -> Tier 4 -->
+  <line x1="800" y1="245" x2="835" y2="245" class="arrow" />
+
+  <!-- ================= TIER 4: DISTRIBUTED MESH HARDENING ================= -->
+  <g transform="translate(840, 90)">
+    <rect x="0" y="0" width="225" height="315" class="card-bg" />
+    <path d="M 0 8 Q 0 0 8 0 L 217 0 Q 225 0 225 8 L 225 32 L 0 32 Z" fill="#059669" />
+    <text x="112.5" y="21" class="tier-header">4. Mesh Hardening &amp; Resilience</text>
+
+    <!-- Subcard 1 -->
+    <rect x="12" y="45" width="201" height="75" class="subcard-bg" />
+    <text x="112.5" y="70" class="subcard-title">k-Bucket Eviction Defense</text>
+    <text x="112.5" y="90" class="subcard-desc">Protects stable nodes from churn</text>
+    <text x="112.5" y="105" class="subcard-desc">Mitigates Sybil &amp; Eclipse attacks</text>
+
+    <!-- Subcard 2 -->
+    <rect x="12" y="135" width="201" height="75" class="subcard-bg" />
+    <text x="112.5" y="160" class="subcard-title">Autonomous Durability Scrubber</text>
+    <text x="112.5" y="180" class="subcard-desc">Periodic DHT provider health ping</text>
+    <text x="112.5" y="195" class="subcard-desc">Proactive RS repair on dead peers</text>
+
+    <!-- Subcard 3 -->
+    <rect x="12" y="225" width="201" height="75" class="subcard-bg" />
+    <text x="112.5" y="250" class="subcard-title">Atomic Persistence Pipeline</text>
+    <text x="112.5" y="270" class="subcard-desc">.tmp write -> fsync() -> atomic rename</text>
+    <text x="112.5" y="285" class="subcard-desc">Prevents torn writes on power crash</text>
+  </g>
+
+  <!-- Caption -->
+  <text x="550" y="460" class="caption">Fig 4. Security Architecture, Trust Boundaries &amp; Defense-in-Depth</text>
+</svg>
