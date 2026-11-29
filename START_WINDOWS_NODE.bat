@@ -14,18 +14,21 @@ if not exist "bin\libcrypto-3-x64.dll" (
     )
 )
 
-REM Automatically discover local IPv4 address (prioritizing VMware VMnet8 NAT: 192.168.80.x)
-for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4 Address" ^| findstr "192.168.80."') do (
-    set LOCAL_IP=%%a
-    goto :found_ip
+REM Automatically discover local IPv4 address (Active Wi-Fi / Default Gateway route)
+set LOCAL_IP=
+for /f "usebackq tokens=*" %%i in (`powershell -NoProfile -Command "(Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue).IPAddress | Select-Object -First 1"`) do (
+    set LOCAL_IP=%%i
 )
-for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4 Address" ^| findstr "192.168."') do (
-    set LOCAL_IP=%%a
-    goto :found_ip
-)
-for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4 Address"') do (
-    set LOCAL_IP=%%a
-    goto :found_ip
+
+if "%LOCAL_IP%"=="" (
+    for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4 Address" ^| findstr "192.168.1."') do (
+        set LOCAL_IP=%%a
+        goto :found_ip
+    )
+    for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4 Address" ^| findstr /v "192.168.80." ^| findstr /v "192.168.110."') do (
+        set LOCAL_IP=%%a
+        goto :found_ip
+    )
 )
 
 :found_ip
