@@ -18,6 +18,17 @@ bool RoutingTable::add_or_update(const NodeContact& contact) {
     if (contact.id == self_id_) return false;
 
     std::lock_guard<std::mutex> lock(mu_);
+
+    // If an existing contact has the exact same IP:port (e.g. node restarted with new ID), remove stale record
+    for (auto& b : buckets_) {
+        for (auto it = b.begin(); it != b.end(); ++it) {
+            if (it->ip == contact.ip && it->port == contact.port && it->id != contact.id) {
+                b.erase(it);
+                break;
+            }
+        }
+    }
+
     size_t b_idx = get_bucket_index(contact.id);
     auto& bucket = buckets_[b_idx];
 

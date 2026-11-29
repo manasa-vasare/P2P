@@ -1039,7 +1039,12 @@
             });
 
             if (liveStatus.peers && liveStatus.peers.length > 0) {
+                const seenEndpoints = new Set();
                 liveStatus.peers.forEach((p, idx) => {
+                    const pKey = `${p.ip}:${p.port}`;
+                    if (seenEndpoints.has(pKey)) return;
+                    seenEndpoints.add(pKey);
+
                     let isAlive = (p.online !== undefined) ? p.online : true;
                     if (simulatedOfflinePeers.has(p.ip)) {
                         isAlive = false;
@@ -1057,9 +1062,10 @@
                     }
                     lastKnownPeerState[pKey] = isAlive;
 
+                    const peerNum = peers.length;
                     peers.push({
-                        id: idx + 1,
-                        name: `Peer ${idx + 1} (${p.ip})`,
+                        id: peerNum,
+                        name: `Peer ${peerNum} (${p.ip})`,
                         ip: p.ip,
                         port: p.port,
                         online: isAlive,
