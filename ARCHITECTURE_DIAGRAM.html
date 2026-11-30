@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pure P2P Resilient Storage Engine - System Architecture</title>
+    <style>
+        :root {
+            --bg: #090d16;
+            --card-bg: #111827;
+            --card-border: #1f293d;
+            --primary: #38bdf8;
+            --accent: #818cf8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text-main);
+            margin: 0;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .header {
+            text-align: center;
+            max-width: 900px;
+            margin-bottom: 30px;
+        }
+        .title {
+            font-size: 26px;
+            font-weight: 800;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+        .subtitle {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+        .canvas {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 100%;
+            max-width: 1100px;
+        }
+        .layer {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 20px 24px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+            position: relative;
+        }
+        .layer-title {
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 700;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+        .box {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 14px 16px;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+        .box:hover {
+            transform: translateY(-2px);
+            border-color: var(--primary);
+        }
+        .box-title {
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: var(--text-main);
+        }
+        .box-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+        .connector {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--primary);
+            font-size: 20px;
+            font-weight: bold;
+            margin: -6px 0;
+        }
+        .badge {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-bottom: 6px;
+        }
+        .badge-blue { background: rgba(56, 189, 248, 0.2); color: var(--primary); }
+        .badge-purple { background: rgba(129, 140, 248, 0.2); color: var(--accent); }
+        .badge-green { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+        .badge-orange { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="title">Pure Peer-to-Peer Resilient Storage Engine</div>
+        <div class="subtitle">Full System Architecture & Modular 6-Engine Workflow Hierarchy</div>
+    </div>
+
+    <div class="canvas">
+
+        <!-- Layer 1 -->
+        <div class="layer" style="border-left: 4px solid var(--primary);">
+            <div class="layer-title" style="color: var(--primary);">
+                <span>Layer 1: Presentation & Embedded Web Gateway (Engine E6)</span>
+            </div>
+            <div class="grid-3">
+                <div class="box">
+                    <span class="badge badge-blue">FRONTEND UI</span>
+                    <div class="box-title">Responsive OrbitP2P Dashboard</div>
+                    <div class="box-desc">Lightweight HTML5/CSS3/Vanilla JS single-page app. Displays live peer rack, real-time streaming telemetry, and Shard Matrix.</div>
+                </div>
+                <div class="box">
+                    <span class="badge badge-blue">MICROSERVER</span>
+                    <div class="box-title">Embedded C++ HTTP Engine</div>
+                    <div class="box-desc">Multi-threaded non-blocking HTTP 1.1 server (ports 8081, 8084). Serves local gateway dashboard with zero central dependencies.</div>
+                </div>
+                <div class="box">
+                    <span class="badge badge-blue">REST API</span>
+                    <div class="box-title">Cluster Telemetry & Control</div>
+                    <div class="box-desc"><code>/api/status</code> (peer mesh), <code>/api/publish</code> (file upload), <code>/api/download</code>, and <code>/api/repair</code>.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="connector">▼</div>
+
+        <!-- Layer 2 -->
+        <div class="layer" style="border-left: 4px solid var(--accent);">
+            <div class="layer-title" style="color: var(--accent);">
+                <span>Layer 2: Data Ingestion & Resilient Coding (Engines E1 & E3)</span>
+            </div>
+            <div class="grid-2">
+                <div class="box">
+                    <span class="badge badge-purple">ENGINE E1</span>
+                    <div class="box-title">Smart-DACA & Content Addressing (CAS)</div>
+                    <div class="box-desc">
+                        • <strong>Shannon Entropy:</strong> Measures data randomness in bits/byte.<br>
+                        • <strong>Dynamic Adaptive Chunking:</strong> Dynamically slices data into 64KB–4MB chunks aligned with Cauchy stripes.<br>
+                        • <strong>OpenSSL SHA-256:</strong> Cryptographic root CID for tamper-evident data verification.
+                    </div>
+                </div>
+                <div class="box">
+                    <span class="badge badge-purple">ENGINE E3</span>
+                    <div class="box-title">Cauchy Reed-Solomon Codec RS(3,2)</div>
+                    <div class="box-desc">
+                        • <strong>Cauchy Generator Matrix:</strong> Guarantees non-singular submatrices for error-free reconstruction.<br>
+                        • <strong>Galois Field GF(2⁸):</strong> Irreducible polynomial <code>x⁸+x⁴+x³+x²+1 (0x11D)</code>.<br>
+                        • <strong>Fast Lookup Tables:</strong> 256-entry Log and 512-entry Exp tables for O(1) arithmetic.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="connector">▼</div>
+
+        <!-- Layer 3 -->
+        <div class="layer" style="border-left: 4px solid var(--success);">
+            <div class="layer-title" style="color: var(--success);">
+                <span>Layer 3: Decentralized Topology & Self-Healing (Engines E2 & E4)</span>
+            </div>
+            <div class="grid-3">
+                <div class="box">
+                    <span class="badge badge-green">ENGINE E2</span>
+                    <div class="box-title">Kademlia 256-bit DHT Mesh</div>
+                    <div class="box-desc">
+                        • <strong>XOR Metric:</strong> Distance d(x,y) = x ⊕ y.<br>
+                        • <strong>256 k-Buckets:</strong> k=8 with Least-Recently-Seen replacement.<br>
+                        • <strong>Endpoint Deduplication:</strong> Prunes duplicate/ghost records by physical (IP, Port).
+                    </div>
+                </div>
+                <div class="box">
+                    <span class="badge badge-green">ENGINE E2</span>
+                    <div class="box-title">Zero-Config LAN Auto-Discovery</div>
+                    <div class="box-desc">
+                        • <strong>UDP Broadcast Beacon (7099):</strong> Broadcasts presence every 2s for instant zero-typing LAN join.<br>
+                        • <strong>Continuous Gossip:</strong> 3-second reciprocal routing table exchange across PC and mobile peers.
+                    </div>
+                </div>
+                <div class="box">
+                    <span class="badge badge-green">ENGINE E4</span>
+                    <div class="box-title">Autonomous Durability Watcher</div>
+                    <div class="box-desc">
+                        • <strong>Quorum Gathering:</strong> Gathers k=2 surviving shards.<br>
+                        • <strong>In-Memory Matrix Inversion:</strong> Reconstructs missing data shards in RAM using Gauss-Jordan.<br>
+                        • <strong>Auto-Repair:</strong> Re-disperses healed shards to live nodes.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="connector">▼</div>
+
+        <!-- Layer 4 -->
+        <div class="layer" style="border-left: 4px solid var(--warning);">
+            <div class="layer-title" style="color: var(--warning);">
+                <span>Layer 4: Zero-Dependency Wire Protocol & Socket Runtime (Engine E5)</span>
+            </div>
+            <div class="grid-2">
+                <div class="box">
+                    <span class="badge badge-orange">ENGINE E5</span>
+                    <div class="box-title">Binary Length-Prefixed Wire Framing</div>
+                    <div class="box-desc">
+                        Layout: <code>[Magic: 0x50325021 (4B)] [HdrLen: 4B] [PayloadLen: 8B] [JSON Header] [Binary Shard Body]</code>.<br>
+                        Zero Base64 bloat; transmits raw binary chunks with native endian validation.
+                    </div>
+                </div>
+                <div class="box">
+                    <span class="badge badge-orange">SOCKET ENGINE</span>
+                    <div class="box-title">Cross-Platform Non-Blocking TCP Engine</div>
+                    <div class="box-desc">
+                        Supports Winsock2 on Windows MinGW and POSIX Berkeley Sockets on Android Termux.<br>
+                        Includes socket tuning, keep-alives, and automatic connection timeouts.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="connector">▼</div>
+
+        <!-- Layer 5 -->
+        <div class="layer" style="border-left: 4px solid #a1a1aa; border-style: dashed;">
+            <div class="layer-title" style="color: #a1a1aa;">
+                <span>Layer 5: Physical Swarm Deployment (Heterogeneous Multi-Device Cluster)</span>
+            </div>
+            <div class="grid-3">
+                <div class="box" style="border-color: rgba(56, 189, 248, 0.4);">
+                    <div class="box-title" style="color: var(--primary);">Laptop Node 1 (Windows)</div>
+                    <div class="box-desc">
+                        • <strong>IP:Port:</strong> 192.168.1.8:7001<br>
+                        • <strong>Web Dashboard:</strong> http://192.168.1.8:8081<br>
+                        • <strong>Storage:</strong> data/node_7001/shards
+                    </div>
+                </div>
+                <div class="box" style="border-color: rgba(16, 185, 129, 0.4);">
+                    <div class="box-title" style="color: var(--success);">Tablet Node 2 (Android Termux)</div>
+                    <div class="box-desc">
+                        • <strong>IP:Port:</strong> 192.168.1.5:7004<br>
+                        • <strong>Web Dashboard:</strong> http://192.168.1.5:8084<br>
+                        • <strong>Storage:</strong> data/node_mobile/shards
+                    </div>
+                </div>
+                <div class="box" style="border-color: rgba(129, 140, 248, 0.4);">
+                    <div class="box-title" style="color: var(--accent);">Peer Node 3 (Spare PC/Device)</div>
+                    <div class="box-desc">
+                        • <strong>IP:Port:</strong> Dynamic Wi-Fi (e.g. 7002)<br>
+                        • <strong>Web Dashboard:</strong> Port 8082<br>
+                        • <strong>Storage:</strong> data/node_7002/shards
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>
