@@ -235,7 +235,7 @@
                     <span class="badge badge-orange">SOCKET ENGINE</span>
                     <div class="box-title">Cross-Platform Non-Blocking TCP Engine</div>
                     <div class="box-desc">
-                        Supports Winsock2 on Windows MinGW and POSIX Berkeley Sockets on Android Termux.<br>
+                        Cross-platform socket runtime supporting standard Berkeley/POSIX sockets and Winsock2.<br>
                         Includes socket tuning, keep-alives, and automatic connection timeouts.
                     </div>
                 </div>
@@ -247,31 +247,31 @@
         <!-- Layer 5 -->
         <div class="layer" style="border-left: 4px solid #a1a1aa; border-style: dashed;">
             <div class="layer-title" style="color: #a1a1aa;">
-                <span>Layer 5: Physical Swarm Deployment (Heterogeneous Multi-Device Cluster)</span>
+                <span>Layer 5: Distributed Physical Node Topology (Peer-to-Peer Mesh)</span>
             </div>
             <div class="grid-3">
                 <div class="box" style="border-color: rgba(56, 189, 248, 0.4);">
-                    <div class="box-title" style="color: var(--primary);">Laptop Node 1 (Windows)</div>
+                    <div class="box-title" style="color: var(--primary);">Peer Node 1 (Host / Gateway)</div>
                     <div class="box-desc">
-                        • <strong>IP:Port:</strong> 192.168.1.8:7001<br>
-                        • <strong>Web Dashboard:</strong> http://192.168.1.8:8081<br>
-                        • <strong>Storage:</strong> data/node_7001/shards
+                        • <strong>P2P Socket:</strong> TCP Port 7001<br>
+                        • <strong>Web Dashboard:</strong> HTTP Port 8081<br>
+                        • <strong>Storage Engine:</strong> data/node_7001/shards
                     </div>
                 </div>
                 <div class="box" style="border-color: rgba(16, 185, 129, 0.4);">
-                    <div class="box-title" style="color: var(--success);">Tablet Node 2 (Android Termux)</div>
+                    <div class="box-title" style="color: var(--success);">Peer Node 2 (Storage Peer)</div>
                     <div class="box-desc">
-                        • <strong>IP:Port:</strong> 192.168.1.5:7004<br>
-                        • <strong>Web Dashboard:</strong> http://192.168.1.5:8084<br>
-                        • <strong>Storage:</strong> data/node_mobile/shards
+                        • <strong>P2P Socket:</strong> TCP Port 7004<br>
+                        • <strong>Web Dashboard:</strong> HTTP Port 8084<br>
+                        • <strong>Storage Engine:</strong> data/node_7004/shards
                     </div>
                 </div>
                 <div class="box" style="border-color: rgba(129, 140, 248, 0.4);">
-                    <div class="box-title" style="color: var(--accent);">Peer Node 3 (Spare PC/Device)</div>
+                    <div class="box-title" style="color: var(--accent);">Peer Node N (Storage Peer)</div>
                     <div class="box-desc">
-                        • <strong>IP:Port:</strong> Dynamic Wi-Fi (e.g. 7002)<br>
-                        • <strong>Web Dashboard:</strong> Port 8082<br>
-                        • <strong>Storage:</strong> data/node_7002/shards
+                        • <strong>P2P Socket:</strong> TCP Port 7002 / Dynamic<br>
+                        • <strong>Web Dashboard:</strong> HTTP Port 8082<br>
+                        • <strong>Storage Engine:</strong> data/node_N/shards
                     </div>
                 </div>
             </div>
