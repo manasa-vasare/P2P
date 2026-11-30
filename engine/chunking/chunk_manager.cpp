@@ -4,6 +4,8 @@
 #include "chunk_manager.hpp"
 
 #include <openssl/evp.h>
+#include <openssl/core_names.h>
+#include <openssl/params.h>
 
 #include <cstdio>
 #include <filesystem>
@@ -59,6 +61,62 @@ std::string ChunkManager::sha256_of_file(const std::string& path) {
     EVP_DigestFinal_ex(ctx, digest, &digest_len);
     EVP_MD_CTX_free(ctx);
     return hex_of(digest, digest_len);
+}
+
+// ---- NIST FIPS 202 SHA3-256 (Keccak) primitive -----------------------------
+std::string ChunkManager::sha3_256_of_bytes(const std::vector<uint8_t>& data) {
+    EVP_MD_CTX* ctx = EVP_MD_CTX_new();
+    if (!ctx) throw std::runtime_error("EVP_MD_CTX_new failed");
+    unsigned char digest[EVP_MAX_MD_SIZE];
+    unsigned int digest_len = 0;
+    EVP_DigestInit_ex(ctx, EVP_sha3_256(), nullptr);
+    if (!data.empty())
+        EVP_DigestUpdate(ctx, data.data(), data.size());
+    EVP_DigestFinal_ex(ctx, digest, &digest_len);
+    EVP_MD_CTX_free(ctx);
+    return hex_of(digest, digest_len);
+}
+
+// ---- NIST SP 800-185 SHA-3 KMAC256 (Keccak Message Authentication Code) ----
+std::string ChunkManager::kmac256_of_bytes(const std::vector<uint8_t>& data,
+                                           const std::string& key,
+                                           const std::string& custom_tag) {
+    EVP_MAC* mac = EVP_MAC_fetch(nullptr, "KMAC-256", nullptr);
+    if (!mac) {
+        // Fallback to native SHA3-256 (Keccak) if provider not registered
+        return sha3_256_of_bytes(data);
+    }
+    EVP_MAC_CTX* ctx = EVP_MAC_CTX_new(mac);
+    if (!ctx) {
+        EVP_MAC_free(mac);
+        return sha3_256_of_bytes(data);
+    }
+
+    size_t out_len = 32; // 256 bits = 32 bytes
+    OSSL_PARAM params[3];
+    params[0] = OSSL_PARAM_construct_utf8_string(OSSL_MAC_PARAM_CUSTOM,
+                                                 const_cast<char*>(custom_tag.c_str()), 0);
+    params[1] = OSSL_PARAM_construct_size_t(OSSL_MAC_PARAM_SIZE, &out_len);
+    params[2] = OSSL_PARAM_construct_end();
+
+    if (EVP_MAC_init(ctx, reinterpret_cast<const unsigned char*>(key.data()), key.size(), params) <= 0) {
+        EVP_MAC_CTX_free(ctx);
+        EVP_MAC_free(mac);
+        return sha3_256_of_bytes(data);
+    }
+
+    if (!data.empty()) {
+        EVP_MAC_update(ctx, data.data(), data.size());
+    }
+
+    unsigned char out[32];
+    size_t final_len = 0;
+    EVP_MAC_final(ctx, out, &final_len, sizeof(out));
+
+    EVP_MAC_CTX_free(ctx);
+    EVP_MAC_free(mac);
+
+    return hex_of(out, static_cast<unsigned int>(final_len));
 }
 
 // ---- chunking --------------------------------------------------------------

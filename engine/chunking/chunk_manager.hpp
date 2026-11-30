@@ -31,9 +31,13 @@ public:
 
     uint64_t chunk_size() const { return chunk_size_; }
 
-    // SHA-256 helpers (OpenSSL primitive only).
+    // Cryptographic Hash & MAC primitives (NIST FIPS 180-4, FIPS 202, and SP 800-185 KMAC)
     static std::string sha256_of_file(const std::string& path);
     static std::string sha256_of_bytes(const std::vector<uint8_t>& data);
+    static std::string sha3_256_of_bytes(const std::vector<uint8_t>& data);
+    static std::string kmac256_of_bytes(const std::vector<uint8_t>& data,
+                                        const std::string& key = "ORBIT_P2P_SWARM_SECRET",
+                                        const std::string& custom_tag = "ORBIT_P2P_SHARD");
 
 private:
     uint64_t chunk_size_;
